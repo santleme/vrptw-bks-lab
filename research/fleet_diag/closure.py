@@ -94,6 +94,9 @@ def main():
             rank = {id(x): seen.setdefault(x[1]["tent"], []).append(0) or len(seen[x[1]["tent"]]) for x in v}
             v.sort(key=lambda x: rank[id(x)])
             cases += [(s["rotas"], s["fora"], seed) for seed, s in v[: 2 * PER_SIZE // a.jobs]]
+    for routes, fora, _ in cases:  # o estado tem de ser viável pelo verificador independente
+        ok, _, _, why = verify.check(inst, [*routes, *([c] for c in fora)])
+        assert ok, why
     jobs, meta = [], []
     for i, (routes, fora, seed) in enumerate(cases):
         for m in SIZES:

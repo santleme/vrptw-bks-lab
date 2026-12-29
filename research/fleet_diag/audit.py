@@ -65,7 +65,7 @@ def one(f):
     r = random.Random(1)
     few = r.sample(few, min(len(few), a.max // 2))
     v = few + r.sample(v[len(few):], min(len(v) - len(few), a.max - len(few)))
-    for s in v[:20]:
+    for s in v:
         check_partial(s)
     return v, audit(v)
 

@@ -7857,6 +7857,7 @@ int main(int argc, char** argv) {
 
   Solver M(Params{}, seed);
   M.load(argv[1]);
+  DIAG(g_fileId = &M.orig;)
   M.buildNeighbors();
   M.init();
   Rng rng(seed ^ 0xA5A5A5A5ULL);

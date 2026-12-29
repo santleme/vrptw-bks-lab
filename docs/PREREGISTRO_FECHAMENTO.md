@@ -33,7 +33,13 @@ Os blocos da calibração podem ser mais fáceis que os reais. Vale só para a n
 menos de 7 clientes sem lugar, e um operador de fechamento não teria onde agir.
 Um sucesso do PyVRP mostra que há solução no bloco, não que o operador caiba no orçamento de 1 thread.
 
-## Resultado (2026-12-29): 0 sementes, volta-se ao Ciclo
+## INVÁLIDO: primeira execução (2026-12-29)
+O salvamento dos estados gravou números internos do solver, não os do arquivo. Os blocos misturavam clientes sem relação
+com as rotas reais, então o 0 de 24 abaixo **não diz nada sobre fechamento**, e a decisão tirada dele está suspensa. A
+calibração (blocos com solução) usou os números certos e continua valendo. Detectado pelo `harness/verify.py` na auditoria
+de inserção. Agora todo estado precisa passar no verificador. A repetição usa as mesmas sementes e a mesma regra.
+
+### Texto original, sem valor
 | Rotas no bloco | Clientes | Calibração | Estados travados |
 |---|---|---|---|
 | 4 | ~114 | 12/12 | 0/24 |

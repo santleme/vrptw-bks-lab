@@ -17,6 +17,8 @@
 enum TelOp { TO_CHAIN, TO_CAPSWAP, TO_DEEP, TO_SQ1, TO_SQ2, TO_EJECT, TO_N };
 static const char* const TEL_OP[TO_N] = {"cadeia", "trocacap", "ejprofunda", "aperto1", "aperto2", "ejecao"};
 
+static const vector<int>* g_fileId = nullptr;  // id do solver mestre -> id do arquivo (a fase de frota usa um subsolver)
+
 struct FleetTel {
   static constexpr double STALL_A = 3000;  // travou: A*n iterações sem corte (e 2x a maior espera que cortou)
   static constexpr int BINS = 7;           // 0 | 1 | 2 | 3-5 | 6-12 | 13-30 | >30
@@ -138,13 +140,13 @@ struct FleetTel {
     for (int c : pool) h += mix(c);
     if (!dumped.insert(h).second) return;
     fprintf(fs, "{\"tent\":%d,\"v\":%.3f,\"fora\":[", att, V());
-    for (size_t i = 0; i < pool.size(); i++) fprintf(fs, "%s%d", i ? "," : "", (int)s.orig[pool[i]]);
+    for (size_t i = 0; i < pool.size(); i++) fprintf(fs, "%s%d", i ? "," : "", (*g_fileId)[s.orig[pool[i]]]);
     fprintf(fs, "],\"rotas\":[");
     bool r1 = true;
     for (int c = 1; c <= n; c++) {
       if (s.D[c].rt < 0 || s.isCust((int)s.D[c].pv)) continue;
-      fprintf(fs, "%s[%d", r1 ? "" : ",", (int)s.orig[c]), r1 = false;
-      for (int v = (int)s.D[c].nx; s.isCust(v); v = (int)s.D[v].nx) fprintf(fs, ",%d", (int)s.orig[v]);
+      fprintf(fs, "%s[%d", r1 ? "" : ",", (*g_fileId)[s.orig[c]]), r1 = false;
+      for (int v = (int)s.D[c].nx; s.isCust(v); v = (int)s.D[v].nx) fprintf(fs, ",%d", (*g_fileId)[s.orig[v]]);
       fprintf(fs, "]");
     }
     fprintf(fs, "]}\n"), fflush(fs);
