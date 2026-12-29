@@ -33,6 +33,19 @@ Os blocos da calibração podem ser mais fáceis que os reais. Vale só para a n
 menos de 7 clientes sem lugar, e um operador de fechamento não teria onde agir.
 Um sucesso do PyVRP mostra que há solução no bloco, não que o operador caiba no orçamento de 1 thread.
 
+## Resultado válido (2026-12-29): 1 semente, sinal fraco
+| Rotas no bloco | Calibração | Estados travados |
+|---|---|---|
+| 4 | 12/12 | 0/24 |
+| 6 | 10/12 | 0/24 |
+| 8 | 8/12 | 1/24 (semente 56, 1 cliente de fora, 229 clientes no bloco, 11,2 s) |
+
+Pela regra, não decide sozinho. O sucesso dá 25 rotas na instância toda, conferido por `harness/verify.py`. Os estados são os mesmos da
+primeira execução, com a numeração corrigida (29.666 linhas de conteúdo igual ao convertido).
+- Refazer 4 ou 6 rotas não fechou em nenhuma semente. Só o bloco de 8 fechou, e é o de menor força na calibração.
+- Custo (exploratório): só com blocos de 8, 1 sucesso em ~930 s de núcleo, sem contar a busca que gera os estados. O
+  solver atual teve 1 sucesso em 8 execuções de ~135 s. Não há sinal de vantagem sobre insistir.
+
 ## INVÁLIDO: primeira execução (2026-12-29)
 O salvamento dos estados gravou números internos do solver, não os do arquivo. Os blocos misturavam clientes sem relação
 com as rotas reais, então o 0 de 24 abaixo **não diz nada sobre fechamento**, e a decisão tirada dele está suspensa. A
