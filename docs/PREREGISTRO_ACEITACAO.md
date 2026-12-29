@@ -28,3 +28,27 @@ quase consequência da regra; o que informa é cortar ou não.
 
 ## Limites
 Triagem, não prova de ganho: só duas instâncias decidem, e elas foram usadas para formular as hipóteses.
+
+## Resultado (2026-12-29): nenhum braço passa
+A primeira execução se perdeu numa queda da máquina, sem que os resultados fossem vistos. Esta repete sementes e
+critério, com 6 processos em vez de 8. As 60 soluções passaram em `harness/verify.py`.
+Dados: `research/fleet_diag/results/2026-12-29_aceitacao.json`.
+
+| Instância | CONTROLE | TETO | NORMA |
+|---|---|---|---|
+| n701: chegou a 25 rotas | 1/8 | 0/8 | 0/8 |
+| n1001: chegou a 35 rotas | 0/8 | 0/8 | 0/8 |
+| n2028: rotas (sementes 41, 42) | 99, 99 | 99, 100 | 99, 99 |
+| n2727: rotas (sementes 41, 42) | 74, 73 | 74, 74 | 73, 73 |
+| Crescimento da sobra, n2028 | 4,52 e 4,49 | 1,14 e 0,68 | 2,35 e 2,02 |
+| Crescimento da sobra, n2727 | 1,57 e 0,95 | 0,95 e 0,97 | 0,78 e 1,34 |
+
+- Pela regra, nenhum segue. A cláusula "nenhum chegou ao recorde em execução alguma" não se aplica ao pé da letra: o
+  CONTROLE chegou uma vez (n701, semente 48, 25 rotas, distância 60948; recorde 25 e 60077).
+- Mecanismo: a sobra parou de crescer com o TETO (4 de 4 execuções com razão <= 1,25), não com a NORMA. Conter a sobra
+  não trouxe cortes: contra a hipótese de que o crescimento da sobra impede o corte.
+
+### Exploratório
+- n701: as tentativas no K final chegam a 1 a 6 sem lugar em 23 de 24 execuções e não fecham. n1001 para em 7 a 13.
+- Nas 48 execuções de n701 e n1001, o último corte saiu até 24 s virtuais, exceto o sucesso (128 s). O resto, até a
+  paciência acabar (~190 s em n701, ~285 s em n1001), não produziu corte.
