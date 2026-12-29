@@ -32,3 +32,15 @@ clientes de fora, priorizando tentativas diferentes. Blocos: as m rotas mais pr�
 Os blocos da calibração podem ser mais fáceis que os reais. Vale só para a n701: na n1001 nenhuma execução ficou com
 menos de 7 clientes sem lugar, e um operador de fechamento não teria onde agir.
 Um sucesso do PyVRP mostra que há solução no bloco, não que o operador caiba no orçamento de 1 thread.
+
+## Resultado (2026-12-29): 0 sementes, volta-se ao Ciclo
+| Rotas no bloco | Clientes | Calibração | Estados travados |
+|---|---|---|---|
+| 4 | ~114 | 12/12 | 0/24 |
+| 6 | ~169 | 10/12 | 0/24 |
+| 8 | ~225 | 8/12 | 0/24 |
+
+Os 24 estados (6 sementes, 4 por semente) tinham de 1 a 3 clientes de fora. Todos os 72 blocos gastaram os 40 s.
+Em cada semente, os estados vieram de uma única tentativa: são 6 amostras independentes, não 24.
+Não prova que os blocos são inviáveis nem que o Ciclo funciona; mostra que refazer a vizinhança, com um motor que resolve
+blocos possíveis de tamanho parecido, não fecha.
