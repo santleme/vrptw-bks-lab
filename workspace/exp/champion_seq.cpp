@@ -39,8 +39,8 @@ static inline double wall() {
 // Virtual clock. Every search decision reads elapsed(), which advances with counted work, never
 // with real time, so (instance, limit, seed) fixes the trajectory on any machine. The real clock
 // can only raise g_stop. Costs are nominal ns per operation, fitted on a Ryzen 7 7700X.
-enum Op { OP_RUIN, OP_RECREATE, OP_INSERT, OP_EXACT, OP_LEAN, OP_NODE, OP_EJECT, OP_EJDEEP, OP_SQ1, OP_SQ2, OP_CHAIN, OP_DISTCH, OP_TABU, OP_PACK, OP_LOAD, OP_COPY, OP_CAPSW, OP_OVER, OP_DROP, OP_N };
-static constexpr int64_t OP_NS[OP_N] = {432, 100, 128, 158, 306, 1555, 1716, 4782, 300, 900, 7204, 4781, 31538, 75, 74, 5, 2613, 432, 2};
+enum Op { OP_RUIN, OP_RECREATE, OP_INSERT, OP_EXACT, OP_LEAN, OP_NODE, OP_EJECT, OP_EJDEEP, OP_SQ1, OP_SQ2, OP_CHAIN, OP_DISTCH, OP_TABU, OP_PACK, OP_LOAD, OP_COPY, OP_CAPSW, OP_OVER, OP_DROP, OP_PSTEP, OP_N };
+static constexpr int64_t OP_NS[OP_N] = {432, 100, 128, 158, 306, 1555, 1716, 4782, 300, 900, 7204, 4781, 31538, 75, 74, 5, 2613, 432, 2, 110000};
 static int64_t g_vns = 0;
 static inline void tick(Op o, int64_t k = 1) { g_vns += k * OP_NS[o]; }
 static inline double elapsed() {
@@ -163,6 +163,20 @@ static constexpr int NOINS_MAX = 12;        // changed routes re-examined per fa
 static constexpr double P1_PRICE = 3.0;    // price of one absent customer
 static constexpr double P1_CNT = 100.0;    // absence count that adds one more unit of price
 static constexpr double P1_TEMP = 0.3;     // acceptance temperature
+// Penalised fleet search: price of one time unit of lateness and temperature in mean arcs, both
+// moved geometrically over the budget
+#ifndef PF_W0
+#define PF_W0 2.0
+#endif
+#ifndef PF_W1
+#define PF_W1 12.0
+#endif
+#ifndef PF_T0
+#define PF_T0 1.0
+#endif
+#ifndef PF_T1
+#define PF_T1 0.03
+#endif
 static constexpr double P1_EASY = 1.0;     // steps after a drop, in units of n, before it applies
 // Compression bursts restart from the best solution, so they only pay when the pool has blown up;
 // with few customers left the guided search itself is closer to a solution.
@@ -474,6 +488,13 @@ struct Solver {
   vector<int> pActiveR, pInfeasR, pIpos, pTabu, pRouteTabu, pSeq;
   vector<uint8_t> pSeenCust, pUsedR;
   int pTotCapV = 0, pTotTwV = 0;
+  // Undo log and work queue of the penalised fleet search
+  struct PUndo { int r; long long dist; vector<int> seq; };
+  vector<PUndo> pUndo;
+  int pUndoLen = 0;
+  bool pLog = false;
+  vector<int> pSaved, pPos, pQueue;
+  vector<uint8_t> pInQ;
 
   explicit Solver(Params p, uint64_t seed) : P(p), rng(seed) {}
 
@@ -5361,15 +5382,298 @@ struct Solver {
     return (PD[p].TWf + PD[x].TWb + tw1 + tw2) - PR[r].twV;
   }
 
+  // ---- Penalised fleet search: every customer stays inside K-1 routes; lateness and overload
+  // are priced, so the search crosses infeasible space and keeps its progress ----
+  inline void pLink(int a, int b) { PD[a].nx = (uint16_t)b, PD[b].pv = (uint16_t)a; }
+  void pFix(int r) {
+    pRecomputeRoute(r);
+    int k = 0;
+    for (int v = (int)PD[S(r)].nx; v != T(r); v = (int)PD[v].nx) pPos[v] = ++k;
+    pPos[T(r)] = k + 1;
+  }
+  long long pRouteDist(int r) const {
+    long long d = 0;
+    for (int v = S(r); v != T(r); v = (int)PD[v].nx) d += PD[v].dn;
+    return d;
+  }
+  void pTouch(int r) {
+    if (pSaved[r]) return;
+    pSaved[r] = 1;
+    if (pUndoLen == (int)pUndo.size()) pUndo.emplace_back();
+    PUndo& u = pUndo[pUndoLen++];
+    u.r = r, u.dist = pRouteDist(r), u.seq.clear();
+    for (int v = (int)PD[S(r)].nx; v != T(r); v = (int)PD[v].nx) u.seq.push_back(v);
+  }
+  void pSetRoute(int r, const vector<int>& seq) {
+    int a = S(r);
+    for (int v : seq) pLink(a, v), a = v;
+    pLink(a, T(r));
+    pFix(r);
+  }
+  void pPush(int c) {
+    if (isCust(c) && !pInQ[c]) pInQ[c] = 1, pQueue.push_back(c);
+  }
+  // Earliest departure and lateness carried along a path being rebuilt
+  struct PPath { int at, dep, tw; long long d; };
+  inline PPath pFrom(int a) const { return {a, PD[a].DepF, PD[a].TWf, 0}; }
+  inline void pAdd(PPath& p, int v) const {
+    const StaticNode& N = TW[v];
+    const int d = pDist(p.at, v), arr = p.dep + d;
+    p.d += d, p.at = v;
+    if (arr > N.l) p.tw += arr - N.l, p.dep = N.l + N.s;
+    else p.dep = std::max(arr, N.e) + N.s;
+  }
+  inline void pEnd(PPath& p, int b) const {
+    const int d = pDist(p.at, b);
+    p.d += d, p.tw += PD[b].TWb + std::max(0, p.dep + d - PD[b].Lb);
+  }
+
+  // Best penalised move around u over its granular neighbours; applies it when it improves
+  bool pImprove(int u, double wT, double wC) {
+    enum { NO, SWAP, STAR, INTRA };
+    struct { int type = NO, i = 0, j = 0, a = 0, b = 0; } m;
+    double best = -1e-6;
+    const int ru = (int)PD[u].rt;
+    // Swap the i customers starting at x with the j customers after a (j = 0: relocate)
+    auto seg = [&](int x, int i, int a, int j) {
+      const int ra = (int)PD[a].rt, p = (int)PD[x].pv;
+      long long d0 = PD[p].dn, d1 = PD[a].dn;
+      int xe = x, qx = TW[x].q;
+      for (int k = 1; k < i; k++) d0 += PD[xe].dn, xe = (int)PD[xe].nx, qx += TW[xe].q;
+      d0 += PD[xe].dn;
+      int ye = a, qy = 0;
+      for (int k = 0; k < j; k++) {
+        ye = (int)PD[ye].nx;
+        if (!isCust(ye)) return;
+        d1 += PD[ye].dn, qy += TW[ye].q;
+      }
+      const double pen = wT * (PR[ru].twV + PR[ra].twV) + wC * (PR[ru].capV + PR[ra].capV);
+      PPath A = pFrom(a);
+      for (int k = 0, v = x; k < i; k++, v = (int)PD[v].nx) pAdd(A, v);
+      pEnd(A, (int)PD[ye].nx);
+      if ((double)(A.d - d0 - d1) - pen >= best) return;
+      PPath B = pFrom(p);
+      for (int k = 0, v = (int)PD[a].nx; k < j; k++, v = (int)PD[v].nx) pAdd(B, v);
+      pEnd(B, (int)PD[xe].nx);
+      const double c = (double)(A.d + B.d - d0 - d1) + wT * (A.tw + B.tw) +
+                       wC * (std::max(0, PR[ru].load - qx + qy - Q) +
+                             std::max(0, PR[ra].load + qx - qy - Q)) - pen;
+      if (c < best) best = c, m = {SWAP, i, j, x, a};
+    };
+    // New arc a -> b between two routes, tails exchanged
+    auto star = [&](int a, int b) {
+      const int r1 = (int)PD[a].rt, r2 = (int)PD[b].rt, a2 = (int)PD[b].pv, b2 = (int)PD[a].nx;
+      const double pen = wT * (PR[r1].twV + PR[r2].twV) + wC * (PR[r1].capV + PR[r2].capV);
+      const long long d0 = (long long)PD[a].dn + PD[a2].dn;
+      PPath A = pFrom(a), B = pFrom(a2);
+      const int dA = pDist(a, b), dB = pDist(a2, b2);
+      if ((double)(dA + dB - d0) - pen >= best) return;
+      pEnd(A, b), pEnd(B, b2);
+      const int q1 = PD[a].prefQ + PR[r2].load - PD[a2].prefQ;
+      const int q2 = PD[a2].prefQ + PR[r1].load - PD[a].prefQ;
+      const double c = (double)(A.d + B.d - d0) + wT * (A.tw + B.tw) +
+                       wC * (std::max(0, q1 - Q) + std::max(0, q2 - Q)) - pen;
+      if (c < best) best = c, m = {STAR, 0, 0, a, b};
+    };
+    // Move i customers starting at x to right after a, same route
+    auto intra = [&](int x, int i, int a) {
+      const int p = (int)PD[x].pv;
+      int xe = x;
+      for (int k = 1; k < i; k++) xe = (int)PD[xe].nx;
+      const int px = pPos[x], pa = isCust(a) ? pPos[a] : 0;
+      if (a == p || (pa >= px && pa < px + i)) return;
+      const int y = (int)PD[xe].nx, z = (int)PD[a].nx;
+      const long long d0 = (long long)PD[p].dn + PD[xe].dn + PD[a].dn;
+      const long long d1 = (long long)pDist(p, y) + pDist(a, x) + pDist(xe, z);
+      if ((double)(d1 - d0) - wT * PR[ru].twV >= best) return;
+      PPath A = pFrom(pa < px ? a : p);
+      auto run = [&](int v, int e) { for (;; v = (int)PD[v].nx) { pAdd(A, v); if (v == e) break; } };
+      if (pa < px) run(x, xe), run(z, p), pEnd(A, y);
+      else run(y, a), run(x, xe), pEnd(A, z);
+      const double c = (double)(d1 - d0) + wT * (A.tw - PR[ru].twV);
+      if (c < best) best = c, m = {INTRA, i, 0, x, a};
+    };
+    const int x2 = (int)PD[u].pv, x3 = isCust(x2) ? (int)PD[x2].pv : NONE;
+    const int len = 1 + isCust((int)PD[u].nx) +
+                    (isCust((int)PD[u].nx) && isCust((int)PD[(int)PD[u].nx].nx));
+    auto after = [&](int a) {  // u right after a
+      if ((int)PD[a].rt == ru) {
+        for (int i = 1; i <= len; i++) intra(u, i, a);
+        return;
+      }
+      for (int i = 1; i <= len; i++)
+        for (int j = 0; j <= 2; j++) seg(u, i, a, j);
+      star(a, u);
+    };
+    const Nbr* pn = predNbr.data() + (size_t)u * Kd;
+    for (int k = 0, e = std::min(16, predCnt[u]); k < e; k++) after(pn[k].id);
+    const Nbr* sn = succNbr.data() + (size_t)u * Kd;
+    for (int k = 0, e = std::min(16, succCnt[u]); k < e; k++) {  // u right before v
+      const int v = sn[k].id, a = (int)PD[v].pv;
+      if ((int)PD[v].rt == ru) {
+        intra(u, 1, a);
+        continue;
+      }
+      seg(u, 1, a, 0);
+      if (isCust(a)) seg(u, 1, (int)PD[a].pv, 1);
+      if (isCust(x2)) {
+        seg(x2, 2, a, 0);
+        if (isCust(x3)) seg(x3, 3, a, 0);
+      }
+      star(u, v);
+    }
+    if (m.type == NO) return false;
+    if (m.type == STAR) {
+      const int a = m.a, b = m.b, r1 = (int)PD[a].rt, r2 = (int)PD[b].rt;
+      const int a2 = (int)PD[b].pv, b2 = (int)PD[a].nx, l1 = (int)PD[T(r1)].pv, l2 = (int)PD[T(r2)].pv;
+      pTouch(r1), pTouch(r2);
+      pLink(a, b), pLink(l2, T(r1));
+      if (b2 == T(r1)) pLink(a2, T(r2));
+      else pLink(a2, b2), pLink(l1, T(r2));
+      pFix(r1), pFix(r2);
+      pPush(a), pPush(b), pPush(a2), pPush(b2);
+      return true;
+    }
+    const int x = m.a, a = m.b, p = (int)PD[x].pv, ra = (int)PD[a].rt;
+    int xe = x, ye = a;
+    for (int k = 1; k < m.i; k++) xe = (int)PD[xe].nx;
+    for (int k = 0; k < m.j; k++) ye = (int)PD[ye].nx;
+    const int y = (int)PD[xe].nx, ys = (int)PD[a].nx, z = (int)PD[ye].nx;
+    pTouch(ru), pTouch(ra);
+    if (m.j) pLink(p, ys), pLink(ye, y);
+    else pLink(p, y);
+    pLink(a, x), pLink(xe, z);
+    pFix(ru);
+    if (ra != ru) pFix(ra);
+    for (int v : {p, x, xe, y, a, z, ys, ye}) pPush(v);
+    return true;
+  }
+
+  // Strings around a seed (half the time from a late route) leave and come back at least penalty
+  void pKick(double wT, double wC) {
+    int seed = 1 + rng.below(n);
+    if (!pInfeasR.empty() && rng.real() < 0.5) {
+      const int r = pInfeasR[rng.below((int)pInfeasR.size())];
+      int k = rng.below(std::max(1, PR[r].cnt)), v = (int)PD[S(r)].nx;
+      while (k-- > 0) v = (int)PD[v].nx;
+      if (isCust(v)) seed = v;
+    }
+    const int routes = 1 + rng.below(4), first = pUndoLen;
+    order.clear();
+    const Nbr* nb = nbr.data() + (size_t)seed * K;
+    for (int k = 0; k < K && pUndoLen - first < routes; k++) {
+      const int c = nb[k].id, r = (int)PD[c].rt;
+      if (r < 0 || pSaved[r]) continue;
+      pTouch(r);
+      const int l = 1 + rng.below(std::min(10, PR[r].cnt));
+      int a = c;
+      for (int back = rng.below(l); back > 0 && isCust((int)PD[a].pv); back--) a = (int)PD[a].pv;
+      const int p = (int)PD[a].pv;
+      for (int i = 0; i < l && isCust(a); i++) {
+        const int nx = (int)PD[a].nx;
+        order.push_back(a), PD[a].rt = -1, a = nx;
+      }
+      pLink(p, a);
+      pFix(r);
+      pPush(p), pPush(a);
+    }
+    const int m = (int)order.size(), how = rng.below(3);
+    for (int i = m - 1; i > 0; i--) std::swap(order[i], order[rng.below(i + 1)]);
+    if (how == 1)
+      std::stable_sort(order.begin(), order.end(), [&](int i, int j) { return TW[i].l - TW[i].e < TW[j].l - TW[j].e; });
+    else if (how == 2)
+      std::stable_sort(order.begin(), order.end(), [&](int i, int j) { return depotDist[i] > depotDist[j]; });
+    for (int c : order) {
+      pInsertMinPen(c, wC, wT, 1.0, 0.01);
+      pPush(c), pPush((int)PD[c].pv), pPush((int)PD[c].nx);
+    }
+    for (int k = first; k < pUndoLen; k++) pFix(pUndo[k].r);
+  }
+
+  // From the loaded complete solution, look for one with a route less. True: loaded and verified.
+  bool penalisedFleet(double deadline, long long& itTotal) {
+    pLog = false;
+    pLoadFromSolver();
+    pSaved.assign(n + 1, 0), pPos.assign(3 * n + 3, 0), pInQ.assign(n + 1, 0);
+    pQueue.clear(), pUndoLen = 0;
+    const double avgE = (double)total / std::max(1, n + used);
+    double wT = PF_W0;
+    const double wC = 20.0 * avgE / std::max(1.0, avgQ);
+    int drop = pActiveR[0];
+    for (int r : pActiveR)
+      if (PR[r].cnt < PR[drop].cnt) drop = r;
+    vector<int> out;
+    for (int v = (int)PD[S(drop)].nx; v != T(drop); v = (int)PD[v].nx) out.push_back(v);
+    for (int v : out) PD[v].rt = -1;
+    pLink(S(drop), T(drop));
+    pRecomputeRoute(drop);
+    pActiveR.erase(std::find(pActiveR.begin(), pActiveR.end(), drop));
+    for (int c : out) pInsertMinPen(c, wC, wT, 1.0);
+    for (int r : pActiveR) pFix(r);
+    pLog = true;
+
+    long long D0 = 0, it = 0;
+    for (int r : pActiveR) D0 += pRouteDist(r);
+    double T = PF_T0 * avgE;
+    const double start = elapsed(), span = std::max(1e-9, deadline - start);
+    int minTw = pTotTwV;
+    while (pTotTwV > 0 || pTotCapV > 0) {
+      if ((it & 15) == 0) {
+        const double t = elapsed(), f = (t - start) / span;
+        if (g_stop || t >= deadline) break;
+        T = PF_T0 * avgE * std::pow(PF_T1 / PF_T0, f);
+        wT = PF_W0 * std::pow(PF_W1 / PF_W0, f);
+#ifdef PF_LOG
+        if (it % 100000 == 0)
+          fprintf(stderr, "penal k=%d f=%.2f tw=%d cap=%d dist=%lld w=%.1f menor=%d real=%.0f\n",
+                  (int)pActiveR.size(), f, pTotTwV, pTotCapV, D0, wT, minTw, wall());
+#endif
+      }
+      it++, itTotal++;
+      tick(OP_PSTEP);
+      const int tw0 = pTotTwV, cap0 = pTotCapV;
+      for (int k = 0; k < pUndoLen; k++) pSaved[pUndo[k].r] = 0;
+      pUndoLen = 0;
+      pKick(wT, wC);
+      for (size_t h = 0; h < pQueue.size() && h < 400; h++) {
+        const int u = pQueue[h];
+        pInQ[u] = 0;
+        for (int g = 0; g < 8 && pImprove(u, wT, wC); g++) {}
+      }
+      for (int u : pQueue) pInQ[u] = 0;
+      pQueue.clear();
+      long long D1 = D0;
+      for (int k = 0; k < pUndoLen; k++) D1 += pRouteDist(pUndo[k].r) - pUndo[k].dist;
+      const double delta = (double)(D1 - D0) + wT * (pTotTwV - tw0) + wC * (pTotCapV - cap0);
+      if (delta < -T * std::log(rng.real() + 1e-300)) {
+        D0 = D1;
+      } else {
+        for (int k = 0; k < pUndoLen; k++) pSetRoute(pUndo[k].r, pUndo[k].seq);
+      }
+      minTw = std::min(minTw, pTotTwV);
+    }
+    pLog = false;
+    if (pTotTwV > 0 || pTotCapV > 0) {
+      fprintf(stderr, "sem corte penal k=%d tw=%d menor=%d it=%lld virtual=%.2f\n", (int)pActiveR.size(),
+              pTotTwV, minTw, it, elapsed());
+      return false;
+    }
+    maxRoutes = (int)pActiveR.size();
+    if (!pVerifyAndImport({})) return false;
+    syncBestFull();
+    fprintf(stderr, "corte penal rotas=%d dist=%lld it=%lld virtual=%.2f\n", used, total, it, elapsed());
+    return true;
+  }
+
   // Insert unrouted customer c into PD at minimum-penalty position
-  bool pInsertMinPen(int c, double aCap, double aTw, double aDist) {
+  bool pInsertMinPen(int c, double aCap, double aTw, double aDist, double blink = 0) {
     const int qc = TW[c].q;
     double bestSc = 1e300;
     int bestA = -1;
 
     auto evalA = [&](int a, int ac) {
       int r = (int)PD[a].rt;
-      if (r < 0) return;
+      if (r < 0 || (blink > 0 && rng.real() < blink)) return;
       int cb = 0;
       int dTw = pEvalInsertTW(a, c, ac, cb);
       int nCap = std::max(0, PR[r].load + qc - Q);
@@ -5431,6 +5735,7 @@ struct Solver {
     if (bestA < 0) return false;
 
     int b = (int)PD[bestA].nx, r = (int)PD[bestA].rt;
+    if (pLog) pTouch(r);
     PD[bestA].nx = (uint16_t)c;
     PD[c].pv = (uint16_t)bestA;
     PD[c].nx = (uint16_t)b;
@@ -7786,6 +8091,9 @@ struct Solver {
 #ifndef P1_SHARE
 #define P1_SHARE 0.52
 #endif
+#ifndef FLEET_PEN  // penalised search at K-1 routes once the ejection search stops cutting
+#define FLEET_PEN 0
+#endif
 #ifndef P1_PAT
 #define P1_PAT 0.25
 #endif
@@ -7878,7 +8186,10 @@ int main(int argc, char** argv) {
   Sol cur = soloRound(M, best, rng, it1, [&](Solver& s) {
     long long it = 0;
     s.runFleetReduction(plan * P1_SHARE, std::clamp(0.055 * plan, 1.2, 3.3),
-                        std::clamp(0.16 * plan, 2.5, 9.6), lb, true, it, P1_PAT * plan);
+                        std::clamp(0.16 * plan, 2.5, 9.6), lb, true, it,
+                        (FLEET_PEN ? 0.02 : P1_PAT) * plan);
+    if (FLEET_PEN)
+      while (s.used > lb && s.penalisedFleet(0.42 * plan, it)) {}
     return it;
   });
   if (cur.betterThan(best)) best = cur;
