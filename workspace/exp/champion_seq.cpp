@@ -19,7 +19,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <numeric>
 #include <string>
 #include <vector>
 
@@ -164,13 +163,6 @@ static constexpr int NOINS_MAX = 12;        // changed routes re-examined per fa
 static constexpr double P1_PRICE = 3.0;    // price of one absent customer
 static constexpr double P1_CNT = 100.0;    // absence count that adds one more unit of price
 static constexpr double P1_TEMP = 0.3;     // acceptance temperature
-// Experimental acceptance fixes, off by default (docs/PREREGISTRO_ACEITACAO.md)
-#ifndef FLEET_TETO  // refuse a pool that grows beyond bestAbs + 8
-#define FLEET_TETO 0
-#endif
-#ifndef FLEET_NORMA  // price absence counts relative to their current mean instead of a fixed 100
-#define FLEET_NORMA 0
-#endif
 static constexpr double P1_EASY = 1.0;     // steps after a drop, in units of n, before it applies
 // Compression bursts restart from the best solution, so they only pay when the pool has blown up;
 // with few customers left the guided search itself is closer to a solution.
@@ -7186,11 +7178,6 @@ struct Solver {
     vector<uint32_t> absCnt(n + 1, 1);
     vector<int> routeFailCnt(n, 0);
     absW = &absCnt;
-    long long cntSum = n;  // sum of absCnt, O(1) per step; rebuilt only when counts are halved
-    auto halveCounts = [&] {
-      for (int i = 1; i <= n; i++) absCnt[i] = std::max(1u, absCnt[i] >> 1);
-      if (FLEET_NORMA) cntSum = std::accumulate(absCnt.begin() + 1, absCnt.end(), 0LL);
-    };
     fleetMode = true;
     initFailCaches();
 
@@ -7415,7 +7402,7 @@ struct Solver {
           if (swapTarget && used < bUsed) continue;  // a perturbação já cortou
           if (swapTarget) {
             syncBestFull();
-            halveCounts();
+            for (int i = 1; i <= n; i++) absCnt[i] = std::max(1u, absCnt[i] >> 1);
             dropRoute(true);
             itSinceDrop = 0;
           }
@@ -7456,7 +7443,7 @@ struct Solver {
               polishesAtCurrentK = maxPolishes;
           }
           if (bUsed <= lb) break;
-          halveCounts();
+          for (int i = 1; i <= n; i++) absCnt[i] = std::max(1u, absCnt[i] >> 1);
           dropRoute(true);
           bestAbs = (int)absent.size();
           lastDrop = elapsed();
@@ -7635,8 +7622,7 @@ struct Solver {
         // Stuck with slack capacity: time slack is what is missing, so distance matters. With
         // absence counts alone the pool grew to hundreds of customers and distance degraded.
         const double avgE = (double)bTotal / (n + bUsed);
-        const double gain = (oldSz - newSz) + ((double)so - (double)sn) /
-                            (FLEET_NORMA ? std::max(P1_CNT, (double)cntSum / n) : P1_CNT);
+        const double gain = (oldSz - newSz) + ((double)so - (double)sn) / P1_CNT;
         accept = (double)(total - oTotal) <
                  avgE * (P1_PRICE * gain - P1_TEMP * std::log(rng.real() + 1e-300));
       } else {
@@ -7644,16 +7630,13 @@ struct Solver {
         accept = (newSz < oldSz) || (newSz == oldSz && sn <= so) || (newSz <= capAbs && sn < so);
       }
 
-      if (FLEET_TETO && newSz > oldSz && newSz > bestAbs + 8) accept = false;
-
       for (int c : absent) absCnt[c]++;
-      if (FLEET_NORMA) cntSum += newSz;
       if ((it & 4095) == 0) {
         uint32_t mx = 0;
         for (int i = 1; i <= n; i++)
           if (absCnt[i] > mx) mx = absCnt[i];
-        if (mx > 100000u) halveCounts();
-        DIAG(if (FLEET_NORMA && cntSum != std::accumulate(absCnt.begin() + 1, absCnt.end(), 0LL)) abort();)
+        if (mx > 100000u)
+          for (int i = 1; i <= n; i++) absCnt[i] = std::max(1u, absCnt[i] >> 1);
       }
 
       DIAG(tel.step(*this, accept ? absent : oldAbsBuf, accept, !capTight && itSinceDrop > P1_EASY * n);)

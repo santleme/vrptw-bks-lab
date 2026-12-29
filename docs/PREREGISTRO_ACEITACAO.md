@@ -52,3 +52,5 @@ Dados: `research/fleet_diag/results/2026-12-29_aceitacao.json`.
 - n701: as tentativas no K final chegam a 1 a 6 sem lugar em 23 de 24 execuções e não fecham. n1001 para em 7 a 13.
 - Nas 48 execuções de n701 e n1001, o último corte saiu até 24 s virtuais, exceto o sucesso (128 s). O resto, até a
   paciência acabar (~190 s em n701, ~285 s em n1001), não produziu corte.
+
+TETO, NORMA e `research/fleet_diag/accept_run.py` foram removidos depois deste resultado. Para repetir, use o commit 14b33e6.
