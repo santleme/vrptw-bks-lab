@@ -40,7 +40,7 @@ static inline double wall() {
 // with real time, so (instance, limit, seed) fixes the trajectory on any machine. The real clock
 // can only raise g_stop. Costs are nominal ns per operation, fitted on a Ryzen 7 7700X.
 enum Op { OP_RUIN, OP_RECREATE, OP_INSERT, OP_EXACT, OP_LEAN, OP_NODE, OP_EJECT, OP_EJDEEP, OP_SQ1, OP_SQ2, OP_CHAIN, OP_DISTCH, OP_TABU, OP_PACK, OP_LOAD, OP_COPY, OP_CAPSW, OP_OVER, OP_DROP, OP_PSTEP, OP_N };
-static constexpr int64_t OP_NS[OP_N] = {432, 100, 128, 158, 306, 1555, 1716, 4782, 300, 900, 7204, 4781, 31538, 75, 74, 5, 2613, 432, 2, 110000};
+static constexpr int64_t OP_NS[OP_N] = {432, 100, 128, 158, 306, 1555, 1716, 4782, 300, 900, 7204, 4781, 31538, 75, 74, 5, 2613, 432, 2, 4500};
 static int64_t g_vns = 0;
 static inline void tick(Op o, int64_t k = 1) { g_vns += k * OP_NS[o]; }
 static inline double elapsed() {
@@ -192,9 +192,6 @@ static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 #endif
 #ifndef T_SCALE  // scale temperature thresholds by avgEdge instead of clamping at 95/4/25/35
 #define T_SCALE 1
-#endif
-#ifndef EJ_FREQ  // run tryDistEjectionChain(u, 3) inside annealSlice every EJ_FREQ iters (0 = off)
-#define EJ_FREQ 0
 #endif
 #ifndef BANK_MAX  // most customers left out
 #define BANK_MAX 10
@@ -819,16 +816,8 @@ struct Solver {
       if (absent.size() == 1 && total < oTotal + lsMargin &&
           tryFeasibleEjectionChain(absent[0], 1, nullptr, -1, true))
         absent.clear();
-      if (absent.empty() && total < oTotal + lsMargin && (T < lsHotCut || (it & 1) == 0)) {
+      if (absent.empty() && total < oTotal + lsMargin && (T < lsHotCut || (it & 1) == 0))
         leanLocalSearch(order, P.lsk);
-        if constexpr (EJ_FREQ > 0) {
-          if ((it % EJ_FREQ) == 0) {
-            for (int u : order) {
-              if (D[u].rt >= 0 && tryDistEjectionChain(u, 3)) break;
-            }
-          }
-        }
-      }
       if (!(absent.empty() && (used < oUsed || total < oTotal + thr))) {
         rollback();
         absent.clear();
@@ -5918,16 +5907,21 @@ struct Solver {
 #endif
       }
       it++, itTotal++;
-      tick(OP_PSTEP);
+      tick(OP_PSTEP, 4);
       const int cap0 = pTotCapV;
       for (int k = 0; k < pUndoLen; k++) pSaved[pUndo[k].r] = 0;
       pUndoLen = 0;
       pKick(wT, wC);
+      int pCalls = 0;
       for (size_t h = 0; h < pQueue.size() && h < 400; h++) {
         const int u = pQueue[h];
         pInQ[u] = 0;
-        for (int g = 0; g < 8 && pImprove(u, wT, wC); g++) {}
+        for (int g = 0; g < 8; g++) {
+          pCalls++;
+          if (!pImprove(u, wT, wC)) break;
+        }
       }
+      tick(OP_PSTEP, pCalls);
       for (int u : pQueue) pInQ[u] = 0;
       pQueue.clear();
       long long D1 = D0;
@@ -8707,43 +8701,37 @@ int main(int argc, char** argv) {
     }
   };
 
-  // ---- Phase 2 ----
-  const Sol fleet = best;
+  // ---- Phase 2 (Anytime Distance: complete cooling cycles with credit-based viable/bank policy) ----
   const double avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
   const double t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
   const double tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
-  if (!g_stop) anneal(t0, std::max(0.1, plan - elapsed()), tfTarget);
-  report("dist");
-  if (!g_stop) printSol(M, best);
-
-  // ---- Phase 3 ----
-  const bool stuck = DIST_BANK && best.r.size() == fleet.r.size() && best.cost > 0.999 * fleet.cost;
-  int stale = 0;
-  bool bankTried = false;
-  while (!g_stop) {
-    if (stuck || (DIST_BANK && stale >= 1 && !bankTried)) {
+  int bankCooldown = 0;
+  bool lastViableStalled = false;
+  for (int cycle = 0; !g_stop; cycle++) {
+    const double span = std::max(0.5, std::min(0.16, 0.08 + 0.04 * cycle) * limit);
+    const Sol before = best;
+    const bool runBank = DIST_BANK && cycle > 0 && lastViableStalled && bankCooldown == 0;
+    if (runBank) {
       cur = soloRound(M, best, rng, it2, [&](Solver& s) {
-        return s.bankAnneal(elapsed() + 0.15 * limit, 1.2 * avgEdge, 0.07 * avgEdge);
+        return s.bankAnneal(elapsed() + span, 1.2 * avgEdge, 0.07 * avgEdge);
       });
       if (cur.betterThan(best)) {
         best = cur;
-        stale = 0;
-        bankTried = false;
-      } else if (!stuck) {
-        bankTried = true;
+        bankCooldown = 0;
+        lastViableStalled = false;
+      } else {
+        bankCooldown = 3;
       }
       report("banco");
-      if (g_stop) break;
-    }
-    const Sol before = best;
-    anneal(REHEAT_T * t0, std::max(0.5, REHEAT_LEN * limit), tfTarget);
-    if (best.betterThan(before)) {
-      stale = 0;
-      bankTried = false;
     } else {
-      stale++;
+      const double tHi = (cycle == 0) ? t0 : (lastViableStalled ? 0.50 * t0 : REHEAT_T * t0);
+      anneal(tHi, span, tfTarget);
+      const bool moved = best.r.size() < before.r.size() || best.cost <= (long long)(0.998 * before.cost);
+      lastViableStalled = !moved;
+      if (bankCooldown > 0) bankCooldown--;
+      report(cycle == 0 ? "dist" : "reaquece");
     }
-    report("reaquece");
+    if (!g_stop && (cycle == 0 || best.betterThan(before))) printSol(M, best);
   }
   printSol(M, best);
   report("fim");
