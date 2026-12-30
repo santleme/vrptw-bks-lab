@@ -8709,13 +8709,36 @@ int main(int argc, char** argv) {
     }
   };
 
-  // ---- Phase 2 (Anytime Distance: complete cooling cycles with credit-based viable/bank policy) ----
-  const double avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
-  const double t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
-  const double tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
+  // ---- Phase 2 (Anytime Distance: complete cooling cycles with credit-based viable/bank/memetic policy) ----
+  double avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
+  double t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
+  double tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
+  long long lastFleetTryCost = best.cost;
   int bankCooldown = 0, memCooldown = 0;
   bool lastViableStalled = false;
   for (int cycle = 0; !g_stop; cycle++) {
+    if ((int)best.r.size() > lb && best.cost <= (long long)(0.96 * lastFleetTryCost)) {
+      lastFleetTryCost = best.cost;
+      const double fSpan = std::max(1.0, 0.05 * limit);
+      cur = soloRound(M, best, rng, it1, [&](Solver& s) {
+        long long it = 0;
+        s.runFleetReduction(elapsed() + fSpan, std::clamp(0.25 * fSpan, 0.5, 2.0),
+                            std::clamp(0.6 * fSpan, 1.0, 4.0), lb, true, it, 0.8 * fSpan);
+        return it;
+      });
+      if (cur.r.size() < best.r.size()) {
+        best = cur;
+        lastFleetTryCost = best.cost;
+        avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
+        t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
+        tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
+        bankCooldown = memCooldown = 0;
+        lastViableStalled = false;
+        report("frota2");
+        if (!g_stop) printSol(M, best);
+      }
+      if (g_stop) break;
+    }
     const double span = std::max(0.5, std::min(0.16, 0.08 + 0.04 * cycle) * limit);
     const Sol before = best;
     const bool runBank = DIST_BANK && cycle > 0 && lastViableStalled && bankCooldown == 0;
