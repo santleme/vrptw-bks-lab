@@ -64,17 +64,16 @@ for parte, insts in PARTES.items():
         language="python",
         kernel_type="script",
         is_private="true",
-        enable_gpu="true",
+        enable_gpu="false",
         enable_internet="false",
         dataset_sources=[],
         competition_sources=[],
         kernel_sources=[],
         model_sources=[],
-        machine_shape="NvidiaTeslaT4",
     ), indent=1))
     print(f"{parte} ({insts}, sum={sum(lim.values())}s): {(d / 'main.py').stat().st_size} bytes", flush=True)
     if a.enviar:
-        r = subprocess.run(["kaggle", "kernels", "push", "-p", str(d), "--accelerator", "NvidiaTeslaT4"],
+        r = subprocess.run(["kaggle", "kernels", "push", "-p", str(d)],
                            capture_output=True, text=True, timeout=180)
         print(r.stdout[-600:], r.stderr[-600:], flush=True)
         if r.returncode:
