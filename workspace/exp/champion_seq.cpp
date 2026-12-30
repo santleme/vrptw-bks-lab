@@ -164,18 +164,43 @@ static constexpr double P1_PRICE = 3.0;    // price of one absent customer
 static constexpr double P1_CNT = 100.0;    // absence count that adds one more unit of price
 static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 // Penalised fleet search: price of one time unit of lateness and temperature in mean arcs, both
-// moved geometrically over the budget
+// moved geometrically over each of PF_CYC reheats
+#ifndef PF_KR  // a kick removes up to PF_KR strings of up to PF_KL customers
+#define PF_KR 4
+#define PF_KL 10
+#endif
+#ifndef PF_DW  // weight of the distance in the penalised cost
+#define PF_DW 1.0
+#endif
+#ifndef PF_GROW  // guided price: customers of a late route get dearer every PF_EVERY steps, then decay
+#define PF_GROW 0.1
+#endif
+#ifndef PF_DECAY
+#define PF_DECAY 0.98
+#endif
+#ifndef PF_EVERY
+#define PF_EVERY 1000
+#endif
+#ifndef PF_FOCUS  // share of kicks aimed at one route holding at least half of the lateness
+#define PF_FOCUS 0.5
+#endif
+#ifndef PF_GAIN
+#define PF_GAIN 1
+#endif
+#ifndef PF_CYC
+#define PF_CYC 1
+#endif
 #ifndef PF_W0
-#define PF_W0 2.0
+#define PF_W0 3.0
 #endif
 #ifndef PF_W1
-#define PF_W1 12.0
+#define PF_W1 8.0
 #endif
 #ifndef PF_T0
-#define PF_T0 1.0
+#define PF_T0 0.6
 #endif
 #ifndef PF_T1
-#define PF_T1 0.03
+#define PF_T1 0.15
 #endif
 static constexpr double P1_EASY = 1.0;     // steps after a drop, in units of n, before it applies
 // Compression bursts restart from the best solution, so they only pay when the pool has blown up;
@@ -489,11 +514,16 @@ struct Solver {
   vector<uint8_t> pSeenCust, pUsedR;
   int pTotCapV = 0, pTotTwV = 0;
   // Undo log and work queue of the penalised fleet search
-  struct PUndo { int r; long long dist; vector<int> seq; };
+  struct PUndo { int r; long long dist; vector<int> seq; double late; };
   vector<PUndo> pUndo;
   int pUndoLen = 0;
   bool pLog = false;
-  vector<int> pSaved, pPos, pQueue;
+  vector<int> pSaved, pPos, pQueue, pVer, pTested;
+  int pClock = 0;
+  vector<double> pC, pPre;  // guided weight of a customer, and its running sum along the route
+  double pSumOf(int r) const { return pPre[T(r)]; }
+  double pLam(double sum) const { return 1.0 + sum; }  // price multiplier of a route
+  double pLate(int r) const { return PR[r].twV ? pLam(pSumOf(r)) * PR[r].twV : 0.0; }
   vector<uint8_t> pInQ;
 
   explicit Solver(Params p, uint64_t seed) : P(p), rng(seed) {}
@@ -5387,9 +5417,12 @@ struct Solver {
   inline void pLink(int a, int b) { PD[a].nx = (uint16_t)b, PD[b].pv = (uint16_t)a; }
   void pFix(int r) {
     pRecomputeRoute(r);
+    pVer[r] = ++pClock;
     int k = 0;
-    for (int v = (int)PD[S(r)].nx; v != T(r); v = (int)PD[v].nx) pPos[v] = ++k;
-    pPos[T(r)] = k + 1;
+    double w = 0;
+    pPre[S(r)] = 0;
+    for (int v = (int)PD[S(r)].nx; v != T(r); v = (int)PD[v].nx) pPos[v] = ++k, pPre[v] = w += pC[v];
+    pPos[T(r)] = k + 1, pPre[T(r)] = w;
   }
   long long pRouteDist(int r) const {
     long long d = 0;
@@ -5401,7 +5434,7 @@ struct Solver {
     pSaved[r] = 1;
     if (pUndoLen == (int)pUndo.size()) pUndo.emplace_back();
     PUndo& u = pUndo[pUndoLen++];
-    u.r = r, u.dist = pRouteDist(r), u.seq.clear();
+    u.r = r, u.dist = pRouteDist(r), u.late = pLate(r), u.seq.clear();
     for (int v = (int)PD[S(r)].nx; v != T(r); v = (int)PD[v].nx) u.seq.push_back(v);
   }
   void pSetRoute(int r, const vector<int>& seq) {
@@ -5433,7 +5466,10 @@ struct Solver {
     enum { NO, SWAP, STAR, INTRA };
     struct { int type = NO, i = 0, j = 0, a = 0, b = 0; } m;
     double best = -1e-6;
-    const int ru = (int)PD[u].rt;
+    const int ru = (int)PD[u].rt, seen = pTested[u];
+    pTested[u] = pClock;
+    const bool fresh = pVer[ru] > seen;
+    int dNew = 0;  // length of the neighbour arc every move below creates
     // Swap the i customers starting at x with the j customers after a (j = 0: relocate)
     auto seg = [&](int x, int i, int a, int j) {
       const int ra = (int)PD[a].rt, p = (int)PD[x].pv;
@@ -5447,15 +5483,19 @@ struct Solver {
         if (!isCust(ye)) return;
         d1 += PD[ye].dn, qy += TW[ye].q;
       }
-      const double pen = wT * (PR[ru].twV + PR[ra].twV) + wC * (PR[ru].capV + PR[ra].capV);
+      const double pen = wT * (pLate(ru) + pLate(ra)) + wC * (PR[ru].capV + PR[ra].capV);
+      const int y = (int)PD[xe].nx, z = (int)PD[ye].nx;
+      const int kept = PD[a].TWf + PD[z].TWb + PD[p].TWf + PD[y].TWb;  // lateness no swap removes
+      if (PF_DW * (double)(dNew - d0 - d1) + wT * kept - pen >= best) return;
       PPath A = pFrom(a);
       for (int k = 0, v = x; k < i; k++, v = (int)PD[v].nx) pAdd(A, v);
-      pEnd(A, (int)PD[ye].nx);
-      if ((double)(A.d - d0 - d1) - pen >= best) return;
+      pEnd(A, z);
+      if (PF_DW * (double)(A.d - d0 - d1) - pen >= best) return;
       PPath B = pFrom(p);
       for (int k = 0, v = (int)PD[a].nx; k < j; k++, v = (int)PD[v].nx) pAdd(B, v);
-      pEnd(B, (int)PD[xe].nx);
-      const double c = (double)(A.d + B.d - d0 - d1) + wT * (A.tw + B.tw) +
+      pEnd(B, y);
+      const double dp = pPre[xe] - pPre[p] - pPre[ye] + pPre[a];  // weight moved from ru to ra
+      const double c = PF_DW * (double)(A.d + B.d - d0 - d1) + wT * (pLam(pSumOf(ra) + dp) * A.tw + pLam(pSumOf(ru) - dp) * B.tw) +
                        wC * (std::max(0, PR[ru].load - qx + qy - Q) +
                              std::max(0, PR[ra].load + qx - qy - Q)) - pen;
       if (c < best) best = c, m = {SWAP, i, j, x, a};
@@ -5463,15 +5503,17 @@ struct Solver {
     // New arc a -> b between two routes, tails exchanged
     auto star = [&](int a, int b) {
       const int r1 = (int)PD[a].rt, r2 = (int)PD[b].rt, a2 = (int)PD[b].pv, b2 = (int)PD[a].nx;
-      const double pen = wT * (PR[r1].twV + PR[r2].twV) + wC * (PR[r1].capV + PR[r2].capV);
+      const double pen = wT * (pLate(r1) + pLate(r2)) + wC * (PR[r1].capV + PR[r2].capV);
       const long long d0 = (long long)PD[a].dn + PD[a2].dn;
+      const int kept = PD[a].TWf + PD[b].TWb + PD[a2].TWf + PD[b2].TWb;
+      if (PF_DW * (double)(dNew - d0) + wT * kept - pen >= best) return;
       PPath A = pFrom(a), B = pFrom(a2);
       const int dA = pDist(a, b), dB = pDist(a2, b2);
-      if ((double)(dA + dB - d0) - pen >= best) return;
+      if (PF_DW * (double)(dA + dB - d0) - pen >= best) return;
       pEnd(A, b), pEnd(B, b2);
       const int q1 = PD[a].prefQ + PR[r2].load - PD[a2].prefQ;
       const int q2 = PD[a2].prefQ + PR[r1].load - PD[a].prefQ;
-      const double c = (double)(A.d + B.d - d0) + wT * (A.tw + B.tw) +
+      const double c = PF_DW * (double)(A.d + B.d - d0) + wT * (pLam(pPre[a] + pSumOf(r2) - pPre[a2]) * A.tw + pLam(pPre[a2] + pSumOf(r1) - pPre[a]) * B.tw) +
                        wC * (std::max(0, q1 - Q) + std::max(0, q2 - Q)) - pen;
       if (c < best) best = c, m = {STAR, 0, 0, a, b};
     };
@@ -5484,32 +5526,81 @@ struct Solver {
       if (a == p || (pa >= px && pa < px + i)) return;
       const int y = (int)PD[xe].nx, z = (int)PD[a].nx;
       const long long d0 = (long long)PD[p].dn + PD[xe].dn + PD[a].dn;
+      if (PF_DW * (double)(dNew - d0) - wT * pLate(ru) >= best) return;
       const long long d1 = (long long)pDist(p, y) + pDist(a, x) + pDist(xe, z);
-      if ((double)(d1 - d0) - wT * PR[ru].twV >= best) return;
+      if (PF_DW * (double)(d1 - d0) - wT * pLate(ru) >= best) return;
       PPath A = pFrom(pa < px ? a : p);
       auto run = [&](int v, int e) { for (;; v = (int)PD[v].nx) { pAdd(A, v); if (v == e) break; } };
       if (pa < px) run(x, xe), run(z, p), pEnd(A, y);
       else run(y, a), run(x, xe), pEnd(A, z);
-      const double c = (double)(d1 - d0) + wT * (A.tw - PR[ru].twV);
+      const double c = PF_DW * (double)(d1 - d0) + wT * (pLam(pSumOf(ru)) * A.tw - pLate(ru));
       if (c < best) best = c, m = {INTRA, i, 0, x, a};
     };
-    const int x2 = (int)PD[u].pv, x3 = isCust(x2) ? (int)PD[x2].pv : NONE;
+    const int x2 = (int)PD[u].pv, dInU = (int)PD[x2].dn, x3 = isCust(x2) ? (int)PD[x2].pv : NONE;
     const int len = 1 + isCust((int)PD[u].nx) +
                     (isCust((int)PD[u].nx) && isCust((int)PD[(int)PD[u].nx].nx));
+    // Every swap of 1..len customers from u with 0..2 after a, sharing the partial paths
+    struct { int y; long long d0; int q; double w; } X[4];
+    {
+      long long d0 = dInU;
+      double w = 0;
+      for (int i = 1, v = u, q = 0; i <= len; i++, v = (int)PD[v].nx)
+        d0 += PD[v].dn, q += TW[v].q, w += pC[v], X[i] = {(int)PD[v].nx, d0, q, w};
+    }
+    auto block = [&](int a) {
+      const int ra = (int)PD[a].rt;
+      const double pen = wT * (pLate(ru) + pLate(ra)) + wC * (PR[ru].capV + PR[ra].capV);
+      struct { int z; long long d1; int q; PPath B; double w; } Y[3];
+      int js = 1;
+      Y[0] = {(int)PD[a].nx, PD[a].dn, 0, pFrom(x2), 0.0};
+      for (; js <= 2 && isCust(Y[js - 1].z); js++) {
+        const int v = Y[js - 1].z;
+        Y[js] = {(int)PD[v].nx, Y[js - 1].d1 + PD[v].dn, Y[js - 1].q + TW[v].q, Y[js - 1].B, Y[js - 1].w + pC[v]};
+        pAdd(Y[js].B, v);
+      }
+      PPath A0 = pFrom(a);
+      for (int i = 1, v = u; i <= len; i++, v = (int)PD[v].nx) {
+        pAdd(A0, v);
+        const int y = X[i].y;
+        for (int j = 0; j < js; j++) {
+          const double base = PF_DW * (double)(A0.d + Y[j].B.d - X[i].d0 - Y[j].d1) - pen;
+          const double dp = X[i].w - Y[j].w, lA = pLam(pSumOf(ra) + dp), lB = pLam(pSumOf(ru) - dp);
+          if (base + wT * (lA * (A0.tw + PD[Y[j].z].TWb) + lB * (Y[j].B.tw + PD[y].TWb)) >= best) continue;
+          PPath A = A0, B = Y[j].B;
+          pEnd(A, Y[j].z), pEnd(B, y);
+          const double c = PF_DW * (double)(A.d + B.d - X[i].d0 - Y[j].d1) + wT * (lA * A.tw + lB * B.tw) +
+                           wC * (std::max(0, PR[ru].load - X[i].q + Y[j].q - Q) +
+                                 std::max(0, PR[ra].load + X[i].q - Y[j].q - Q)) - pen;
+          if (c < best) best = c, m = {SWAP, i, j, u, a};
+        }
+      }
+    };
     auto after = [&](int a) {  // u right after a
       if ((int)PD[a].rt == ru) {
         for (int i = 1; i <= len; i++) intra(u, i, a);
         return;
       }
-      for (int i = 1; i <= len; i++)
-        for (int j = 0; j <= 2; j++) seg(u, i, a, j);
+      block(a);
       star(a, u);
     };
+    // Between two routes without violation a new arc must beat one of the arcs it replaces
+    auto hopeless = [&](int r, int d, int oldA, int oldB) {
+      return PF_GAIN && PF_DW > 0 && PR[ru].twV + PR[ru].capV + PR[r].twV + PR[r].capV == 0 && d >= std::max(oldA, oldB);
+    };
+    const int dOut = (int)PD[u].dn;
     const Nbr* pn = predNbr.data() + (size_t)u * Kd;
-    for (int k = 0, e = std::min(16, predCnt[u]); k < e; k++) after(pn[k].id);
+    for (int k = 0, e = std::min(16, predCnt[u]); k < e && m.type == NO; k++) {
+      if (hopeless((int)PD[pn[k].id].rt, pn[k].d, dInU, (int)PD[pn[k].id].dn)) continue;
+      if (!fresh && pVer[(int)PD[pn[k].id].rt] <= seen) continue;
+      dNew = pn[k].d;
+      after(pn[k].id);
+    }
     const Nbr* sn = succNbr.data() + (size_t)u * Kd;
-    for (int k = 0, e = std::min(16, succCnt[u]); k < e; k++) {  // u right before v
+    for (int k = 0, e = std::min(16, succCnt[u]); k < e && m.type == NO; k++) {  // u right before v
       const int v = sn[k].id, a = (int)PD[v].pv;
+      if (!fresh && pVer[(int)PD[v].rt] <= seen) continue;
+      if (hopeless((int)PD[v].rt, sn[k].d, dOut, (int)PD[a].dn)) continue;
+      dNew = sn[k].d;
       if ((int)PD[v].rt == ru) {
         intra(u, 1, a);
         continue;
@@ -5549,6 +5640,36 @@ struct Solver {
     return true;
   }
 
+  // Customers of late routes get dearer, all weights fade
+  void pReprice() {
+    for (int c = 1; c <= n; c++) pC[c] *= PF_DECAY;
+    const double g = PF_GROW * (double)pActiveR.size() / n;
+    for (int r : pActiveR) {
+      const double add = PR[r].twV ? g : 0.0;
+      double w = 0;
+      for (int v = (int)PD[S(r)].nx; v != T(r); v = (int)PD[v].nx) pPre[v] = w += pC[v] += add;
+      pPre[T(r)] = w, pVer[r] = ++pClock;
+    }
+  }
+  // Take out up to l customers from a on
+  void pCut(int a, int l) {
+    const int r = (int)PD[a].rt, p = (int)PD[a].pv;
+    pTouch(r);
+    for (int i = 0; i < l && isCust(a); i++) {
+      const int nx = (int)PD[a].nx;
+      order.push_back(a), PD[a].rt = -1, a = nx;
+    }
+    pLink(p, a);
+    pFix(r);
+    pPush(p), pPush(a);
+  }
+  void pCutAround(int c) {
+    const int l = 1 + rng.below(std::min(PF_KL, PR[(int)PD[c].rt].cnt));
+    int a = c;
+    for (int back = rng.below(l); back > 0 && isCust((int)PD[a].pv); back--) a = (int)PD[a].pv;
+    pCut(a, l);
+  }
+
   // Strings around a seed (half the time from a late route) leave and come back at least penalty
   void pKick(double wT, double wC) {
     int seed = 1 + rng.below(n);
@@ -5558,24 +5679,36 @@ struct Solver {
       while (k-- > 0) v = (int)PD[v].nx;
       if (isCust(v)) seed = v;
     }
-    const int routes = 1 + rng.below(4), first = pUndoLen;
+    const int routes = 1 + rng.below(PF_KR), first = pUndoLen;
     order.clear();
-    const Nbr* nb = nbr.data() + (size_t)seed * K;
-    for (int k = 0; k < K && pUndoLen - first < routes; k++) {
-      const int c = nb[k].id, r = (int)PD[c].rt;
-      if (r < 0 || pSaved[r]) continue;
-      pTouch(r);
-      const int l = 1 + rng.below(std::min(10, PR[r].cnt));
-      int a = c;
-      for (int back = rng.below(l); back > 0 && isCust((int)PD[a].pv); back--) a = (int)PD[a].pv;
-      const int p = (int)PD[a].pv;
-      for (int i = 0; i < l && isCust(a); i++) {
-        const int nx = (int)PD[a].nx;
-        order.push_back(a), PD[a].rt = -1, a = nx;
+    if (PF_FOCUS > 0 && pTotTwV > 0 && rng.real() < PF_FOCUS) {
+      int top = -1;
+      for (int r : pInfeasR)
+        if (top < 0 || PR[r].twV > PR[top].twV) top = r;
+      if (top >= 0 && 2 * PR[top].twV >= pTotTwV && PR[top].cnt > 1) {
+        // A string of the late route, its tail half of the time, and then strings of the routes whose
+        // customers can directly precede or follow one of the removed ones in time
+        const int l = 1 + rng.below(std::min(PF_KL, PR[top].cnt));
+        int a = (int)PD[T(top)].pv;
+        for (int back = rng.below(2) ? 0 : rng.below(PR[top].cnt); back > 0; back--) a = (int)PD[a].pv;
+        for (int k = 1; k < l && isCust((int)PD[a].pv); k++) a = (int)PD[a].pv;
+        pCut(a, l);
+        const int c = order[rng.below((int)order.size())];
+        const Nbr *pn = predNbr.data() + (size_t)c * Kd, *sn = succNbr.data() + (size_t)c * Kd;
+        const int extra = 1 + rng.below(std::max(1, PF_KR - 1));
+        for (int k = 0; k < 2 * Kd && pUndoLen - first <= extra; k++) {
+          const int h = k / 2;
+          if (h >= (k & 1 ? predCnt[c] : succCnt[c])) continue;
+          const int v = (k & 1 ? pn : sn)[h].id, r = (int)PD[v].rt;
+          if (r >= 0 && !pSaved[r]) pCutAround(v);
+        }
+        seed = 0;
       }
-      pLink(p, a);
-      pFix(r);
-      pPush(p), pPush(a);
+    }
+    const Nbr* nb = nbr.data() + (size_t)seed * K;
+    for (int k = 0; seed && k < K && pUndoLen - first < routes; k++) {
+      const int c = nb[k].id, r = (int)PD[c].rt;
+      if (r >= 0 && !pSaved[r]) pCutAround(c);
     }
     const int m = (int)order.size(), how = rng.below(3);
     for (int i = m - 1; i > 0; i--) std::swap(order[i], order[rng.below(i + 1)]);
@@ -5584,17 +5717,36 @@ struct Solver {
     else if (how == 2)
       std::stable_sort(order.begin(), order.end(), [&](int i, int j) { return depotDist[i] > depotDist[j]; });
     for (int c : order) {
-      pInsertMinPen(c, wC, wT, 1.0, 0.01);
+      pInsertMinPen(c, wC, wT, PF_DW, 0.01);
       pPush(c), pPush((int)PD[c].pv), pPush((int)PD[c].nx);
     }
     for (int k = first; k < pUndoLen; k++) pFix(pUndo[k].r);
   }
 
+#ifdef PF_LOG
+  // Where the lateness is: per late route, customers and minutes late at each
+  void pLogLate(const char* tag, long long it) const {
+    fprintf(stderr, "onde %s it=%lld tw=%d", tag, it, pTotTwV);
+    for (int r : pActiveR) {
+      if (PR[r].twV == 0) continue;
+      fprintf(stderr, " | rota %d cli=%d carga=%d/%d tw=%d:", r, PR[r].cnt, PR[r].load, Q, PR[r].twV);
+      for (int a = S(r), v = (int)PD[a].nx;; a = v, v = (int)PD[v].nx) {
+        const int late = PD[v].TWf - PD[a].TWf;
+        if (late > 0) fprintf(stderr, " %d+%d(pos %d)", isCust(v) ? v : 0, late, isCust(v) ? pPos[v] : PR[r].cnt + 1);
+        if (v == T(r)) break;
+      }
+    }
+    fprintf(stderr, "\n");
+  }
+#endif
+
   // From the loaded complete solution, look for one with a route less. True: loaded and verified.
   bool penalisedFleet(double deadline, long long& itTotal) {
     pLog = false;
     pLoadFromSolver();
+    pVer.assign(n + 1, 0), pTested.assign(n + 1, -1), pClock = 0;
     pSaved.assign(n + 1, 0), pPos.assign(3 * n + 3, 0), pInQ.assign(n + 1, 0);
+    pC.assign(3 * n + 3, 0.0), pPre.assign(3 * n + 3, 0.0);
     pQueue.clear(), pUndoLen = 0;
     const double avgE = (double)total / std::max(1, n + used);
     double wT = PF_W0;
@@ -5608,7 +5760,7 @@ struct Solver {
     pLink(S(drop), T(drop));
     pRecomputeRoute(drop);
     pActiveR.erase(std::find(pActiveR.begin(), pActiveR.end(), drop));
-    for (int c : out) pInsertMinPen(c, wC, wT, 1.0);
+    for (int c : out) pInsertMinPen(c, wC, wT, PF_DW);
     for (int r : pActiveR) pFix(r);
     pLog = true;
 
@@ -5617,21 +5769,29 @@ struct Solver {
     double T = PF_T0 * avgE;
     const double start = elapsed(), span = std::max(1e-9, deadline - start);
     int minTw = pTotTwV;
+#ifdef PF_REAL  // tuning runs: same real time for every variant
+    const double wall0 = wall();
+#endif
     while (pTotTwV > 0 || pTotCapV > 0) {
       if ((it & 15) == 0) {
-        const double t = elapsed(), f = (t - start) / span;
+        #ifdef PF_REAL
+        const double t = start + wall() - wall0, g = (t - start) / span * PF_CYC, f = g - std::floor(g);
+#else
+        const double t = elapsed(), g = (t - start) / span * PF_CYC, f = g - std::floor(g);
+#endif
         if (g_stop || t >= deadline) break;
         T = PF_T0 * avgE * std::pow(PF_T1 / PF_T0, f);
         wT = PF_W0 * std::pow(PF_W1 / PF_W0, f);
 #ifdef PF_LOG
-        if (it % 100000 == 0)
+        if (it % 100000 == 0) {
           fprintf(stderr, "penal k=%d f=%.2f tw=%d cap=%d dist=%lld w=%.1f menor=%d real=%.0f\n",
-                  (int)pActiveR.size(), f, pTotTwV, pTotCapV, D0, wT, minTw, wall());
+                  (int)pActiveR.size(), g, pTotTwV, pTotCapV, D0, wT, minTw, wall()), pLogLate("amostra", it);
+        }
 #endif
       }
       it++, itTotal++;
       tick(OP_PSTEP);
-      const int tw0 = pTotTwV, cap0 = pTotCapV;
+      const int cap0 = pTotCapV;
       for (int k = 0; k < pUndoLen; k++) pSaved[pUndo[k].r] = 0;
       pUndoLen = 0;
       pKick(wT, wC);
@@ -5643,19 +5803,27 @@ struct Solver {
       for (int u : pQueue) pInQ[u] = 0;
       pQueue.clear();
       long long D1 = D0;
-      for (int k = 0; k < pUndoLen; k++) D1 += pRouteDist(pUndo[k].r) - pUndo[k].dist;
-      const double delta = (double)(D1 - D0) + wT * (pTotTwV - tw0) + wC * (pTotCapV - cap0);
+      double dLate = 0;
+      for (int k = 0; k < pUndoLen; k++) {
+        const int r = pUndo[k].r;
+        D1 += pRouteDist(r) - pUndo[k].dist, dLate += pLate(r) - pUndo[k].late;
+      }
+      const double delta = PF_DW * (double)(D1 - D0) + wT * dLate + wC * (pTotCapV - cap0);
       if (delta < -T * std::log(rng.real() + 1e-300)) {
         D0 = D1;
       } else {
         for (int k = 0; k < pUndoLen; k++) pSetRoute(pUndo[k].r, pUndo[k].seq);
       }
+      if (PF_GROW > 0 && it % PF_EVERY == 0) pReprice();
+#ifdef PF_LOG
+      if (pTotTwV < minTw && pTotTwV <= 60) pLogLate("menor", it);
+#endif
       minTw = std::min(minTw, pTotTwV);
     }
     pLog = false;
     if (pTotTwV > 0 || pTotCapV > 0) {
-      fprintf(stderr, "sem corte penal k=%d tw=%d menor=%d it=%lld virtual=%.2f\n", (int)pActiveR.size(),
-              pTotTwV, minTw, it, elapsed());
+      fprintf(stderr, "sem corte penal k=%d tw=%d menor=%d it=%lld virtual=%.2f real=%.2f\n",
+              (int)pActiveR.size(), pTotTwV, minTw, it, elapsed(), wall());
       return false;
     }
     maxRoutes = (int)pActiveR.size();
@@ -5679,7 +5847,7 @@ struct Solver {
       int nCap = std::max(0, PR[r].load + qc - Q);
       int dCap = nCap - PR[r].capV;
       int dDist = ac + cb - (int)PD[a].dn;
-      double sc = aCap * dCap + aTw * dTw + aDist * dDist;
+      double sc = aCap * dCap + aTw * (blink > 0 ? pLam(pSumOf(r)) : 1.0) * dTw + aDist * dDist;
       if (sc < bestSc) {
         bestSc = sc;
         bestA = a;
@@ -5695,7 +5863,7 @@ struct Solver {
       int nCap = std::max(0, PR[r].load + qc - Q);
       int dCap = nCap - PR[r].capV;
       int dDist = ac + cb - (int)PD[a].dn;
-      double sc = aCap * dCap + aTw * dTw + aDist * dDist;
+      double sc = aCap * dCap + aTw * (blink > 0 ? pLam(pSumOf(r)) : 1.0) * dTw + aDist * dDist;
       if (sc < bestSc) {
         bestSc = sc;
         bestA = a;
@@ -5714,7 +5882,7 @@ struct Solver {
       int v = sn[k].id;
       if (PD[v].rt >= 0) evalBeforeV(v, sn[k].d);
     }
-    const int nl = std::min(40, K);
+    const int nl = blink > 0 && bestA >= 0 ? 0 : std::min(40, K);
     const Nbr* __restrict nb = nbr.data() + (size_t)c * K;
     for (int k = 1; k < nl; k++) {
       int u = nb[k].id;
@@ -8189,7 +8357,13 @@ int main(int argc, char** argv) {
                         std::clamp(0.16 * plan, 2.5, 9.6), lb, true, it,
                         (FLEET_PEN ? 0.02 : P1_PAT) * plan);
     if (FLEET_PEN)
-      while (s.used > lb && s.penalisedFleet(0.42 * plan, it)) {}
+      {
+#ifdef PF_SEC
+        s.penalisedFleet(elapsed() + PF_SEC, it);  // timing runs only
+#else
+        while (s.used > lb && s.penalisedFleet(0.42 * plan, it)) {}
+#endif
+      }
     return it;
   });
   if (cur.betterThan(best)) best = cur;
