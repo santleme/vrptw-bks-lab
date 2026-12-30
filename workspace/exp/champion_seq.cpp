@@ -8714,11 +8714,13 @@ int main(int argc, char** argv) {
   double t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
   double tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
   long long lastFleetTryCost = best.cost;
+  bool fleetRetryDone = false, justBanked = false;
   int bankCooldown = 0, memCooldown = 0;
   bool lastViableStalled = false;
   for (int cycle = 0; !g_stop; cycle++) {
-    if ((int)best.r.size() > lb && best.cost <= (long long)(0.96 * lastFleetTryCost)) {
-      lastFleetTryCost = best.cost;
+    if (!fleetRetryDone && justBanked && (int)best.r.size() > lb && best.cost <= (long long)(0.96 * lastFleetTryCost)) {
+      fleetRetryDone = true;
+      justBanked = false;
       const double fSpan = std::max(1.0, 0.05 * limit);
       cur = soloRound(M, best, rng, it1, [&](Solver& s) {
         long long it = 0;
@@ -8739,6 +8741,7 @@ int main(int argc, char** argv) {
       }
       if (g_stop) break;
     }
+    justBanked = false;
     const double span = std::max(0.5, std::min(0.16, 0.08 + 0.04 * cycle) * limit);
     const Sol before = best;
     const bool runBank = DIST_BANK && cycle > 0 && lastViableStalled && bankCooldown == 0;
@@ -8751,6 +8754,7 @@ int main(int argc, char** argv) {
         best = cur;
         bankCooldown = 0;
         lastViableStalled = false;
+        justBanked = true;
       } else {
         bankCooldown = 3;
       }
