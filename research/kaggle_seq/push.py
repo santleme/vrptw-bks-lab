@@ -17,13 +17,13 @@ ap.add_argument("--enviar", action="store_true")
 ap.add_argument("--teste", action="store_true", help="limites de 20 s, para conferir o pacote")
 a = ap.parse_args()
 src = ROOT / "workspace/exp/champion_seq.cpp"
-sujo = subprocess.run(["git", "status", "--porcelain", str(src), str(AQUI / "worker.py"), str(AQUI / "push.py")],
+sujo = subprocess.run(["git", "status", "--porcelain", str(src), str(AQUI / "worker.py.tmpl"), str(AQUI / "push.py")],
                       cwd=ROOT, capture_output=True, text=True, check=True).stdout
 if a.enviar and sujo:
     sys.exit("commite antes de enviar:\n" + sujo)
 commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 B = AQUI / "build"; B.mkdir(exist_ok=True)
-for nome, op in (("sequencia", ["-DFLEET_PEN=1", "-DFLEET_SEQ=1"]), ("antigo", [])):
+for nome, op in (("sequencia", ["-DFLEET_PEN=1", "-DFLEET_SEQ=1"]), ("antigo", ["-DFLEET_PEN=0"])):
     subprocess.run(["g++", "-O3", "-march=x86-64-v3", "-std=c++17", "-static", "-s", *op, str(src), "-o", str(B / nome)],
                    check=True, timeout=300)
 loc = {}
@@ -39,7 +39,7 @@ for parte, inst in PARTES.items():
                   *(a.data / f"XTW-n{i}.vrp" for i in inst)):
             t.add(f, f.name)
     pac = base64.b85encode(lzma.compress(buf.getvalue(), preset=9 | lzma.PRESET_EXTREME)).decode()
-    w = (AQUI / "worker.py").read_text()
+    w = (AQUI / "worker.py.tmpl").read_text()
     lim = {k: 20 for k in LIM} if a.teste else LIM
     for k, v in {"@PARTE@": parte, "@INSTANCIAS@": str(inst), "@COMMIT@": commit, "@LIMITES@": json.dumps(lim)}.items():
         w = w.replace(k, v)

@@ -8489,13 +8489,13 @@ struct Solver {
 #define P2_TF 4.0  // colder spends a third of the schedule where almost nothing is accepted
 #endif
 #ifndef FLEET_SEQ  // with FLEET_PEN: the usual fleet phase runs in full and the penalised search gets what is left
-#define FLEET_SEQ 0
+#define FLEET_SEQ 1
 #endif
 #ifndef P1_SHARE
 #define P1_SHARE 0.52
 #endif
 #ifndef FLEET_PEN  // penalised search at K-1 routes once the ejection search stops cutting
-#define FLEET_PEN 0
+#define FLEET_PEN 1
 #endif
 #ifndef P1_PAT
 #define P1_PAT 0.25

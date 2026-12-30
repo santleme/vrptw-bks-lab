@@ -116,3 +116,20 @@ traz também a distância contra o placar local. Se o antigo do Kaggle não repe
 de rotas usa o par do Kaggle e isso fica dito.
 
 Passando ou não, a frota congela com este resultado (decisão do usuário).
+
+### Resultado (30/12/2026): passou, frota congelada
+
+24 execuções no Kaggle, todas reverificadas aqui (`research/kaggle_seq/criterio.py`, `results/kaggle_seq_criterio.txt`).
+Soma das rotas em 3 sementes e distância média:
+
+| Instância | Rotas: antigo local / antigo Kaggle / sequência | Distância da sequência contra o antigo do Kaggle | Contra o placar local |
+|---|---|---|---|
+| n701 | 78 / 78 / **75** | +1,24% (com uma rota a menos) | +1,50% |
+| n895 | 64 / 64 / 64 | +0,18% | +0,25% |
+| n957 | 222 / 222 / 222 | -0,11% | +0,04% |
+| n1001 | 108 / 108 / 108 | +0,08% | +0,33% |
+| Média das empatadas | | **+0,05%** (limite 0,3%) | +0,21% |
+
+O antigo repetiu no Kaggle as rotas do placar local nas 12 execuções. `FLEET_PEN=1` e `FLEET_SEQ=1` viram o padrão.
+O ganho de rotas vem de uma única instância: nas outras três a busca nova não cortou em nenhuma das 9 execuções.
+As sementes 72 e 73 da n701 já tinham sido cortadas pela busca nova antes; a 71 é corte inédito.

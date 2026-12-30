@@ -1,0 +1,6 @@
+24 de 24 conferidas; códigos {0} segundos máx {701: 1258.6, 895: 1608.1, 957: 1719.2, 1001: 1797.2}
+n701 rotas local/antigo/seq [78, 78, 75] dist media [60217, 60372, 61120] seq vs antigo Kaggle +1.24% vs local +1.50%
+n895 rotas local/antigo/seq [64, 64, 64] dist media [54319, 54352, 54452] seq vs antigo Kaggle +0.18% vs local +0.25%
+n957 rotas local/antigo/seq [222, 222, 222] dist media [89287, 89420, 89324] seq vs antigo Kaggle -0.11% vs local +0.04%
+n1001 rotas local/antigo/seq [108, 108, 108] dist media [79322, 79516, 79581] seq vs antigo Kaggle +0.08% vs local +0.33%
+empatadas: vs antigo Kaggle +0.053%  vs local +0.205%
