@@ -430,6 +430,8 @@ struct Solver {
   vector<XY16> XY;
   vector<StaticNode> TW;
   vector<int> depotDist;
+  vector<uint8_t> angBin;
+  int nearDepotThresh = 0;
   vector<int> orig;
 
   // Compact 16-byte dynamic node state + SoA route load/cnt
@@ -510,6 +512,10 @@ struct Solver {
   bool capTight = false;
   bool capUltraTight = false;
   bool tightCapP2 = false;
+  bool checkDepotEnds = false;
+  uint32_t depotRecCtr = 0;
+  uint32_t depHeadMask = 0, depTailMask = 0;
+  vector<uint32_t> depHeadBin[32], depTailBin[32];
   int packW = 1;
   const vector<uint32_t>* absW = nullptr;
 
@@ -725,10 +731,12 @@ struct Solver {
     XY.assign(3 * n + 1, XY16{(int16_t)(raw[0].x - ox), (int16_t)(raw[0].y - oy)});
     TW.assign(3 * n + 1, StaticNode{e0, H, 0, 0});
     depotDist.assign(n + 1, 0);
+    angBin.assign(n + 1, 0);
 
     sumQ = 0;
     minQ = INT32_MAX;
     maxQ = 0;
+    int maxDep = 0;
     double sx = 0.0, sy = 0.0;
     for (int k = 0; k < n; k++) {
       int oi = ord[k].second;
@@ -736,12 +744,21 @@ struct Solver {
       XY[k + 1] = XY16{(int16_t)(raw[oi].x - ox), (int16_t)(raw[oi].y - oy)};
       TW[k + 1] = StaticNode{raw[oi].e, raw[oi].l, raw[oi].s, raw[oi].q};
       depotDist[k + 1] = dist(0, k + 1);
+      if (depotDist[k + 1] > maxDep) maxDep = depotDist[k + 1];
+      int adx = (int)XY[k + 1].x - (int)XY[0].x;
+      int ady = (int)XY[k + 1].y - (int)XY[0].y;
+      if (adx != 0 || ady != 0) {
+        double ang = std::atan2((double)ady, (double)adx);
+        int b = (int)std::floor((ang + 3.14159265358979323846) * (32.0 / (2.0 * 3.14159265358979323846)));
+        angBin[k + 1] = (uint8_t)(b & 31);
+      }
       sx += XY[k + 1].x;
       sy += XY[k + 1].y;
       sumQ += raw[oi].q;
       if (raw[oi].q > 0 && raw[oi].q < minQ) minQ = raw[oi].q;
       if (raw[oi].q > maxQ) maxQ = raw[oi].q;
     }
+    nearDepotThresh = maxDep >> 3;
     centX = n > 0 ? (float)(sx / n) : (float)XY[0].x;
     centY = n > 0 ? (float)(sy / n) : (float)XY[0].y;
     if (minQ == INT32_MAX) minQ = 1;
@@ -763,6 +780,8 @@ struct Solver {
     XY.assign(3 * n + 1, M.XY[0]);
     TW.assign(3 * n + 1, StaticNode{e0, H, 0, 0});
     depotDist.assign(n + 1, 0);
+    angBin.assign(n + 1, 0);
+    nearDepotThresh = M.nearDepotThresh;
     sumQ = 0;
     minQ = INT32_MAX;
     maxQ = 0;
@@ -773,6 +792,7 @@ struct Solver {
       XY[k] = M.XY[m];
       TW[k] = M.TW[m];
       depotDist[k] = M.depotDist[m];
+      angBin[k] = M.angBin[m];
       sx += XY[k].x;
       sy += XY[k].y;
       sumQ += TW[k].q;
@@ -2137,6 +2157,110 @@ struct Solver {
         bestAfter = a;
         bestAc = ac;
         bestCb = cb;
+      }
+    }
+
+    // 2.5. Depot-end insertions: angular-sector heads S(r) -> c -> v and tails u -> c -> T(r)
+    if (checkDepotEnds && !fastOnly && bestScore + slack >= 0) {
+      const int dc = depotDist[c];
+      const int arrH = e0 + dc;
+      const bool headOk = (arrH <= cl);
+      const int maxArrT = H - cs - dc;
+      const bool tailOk = (ce <= maxArrT);
+      if (headOk || tailOk) {
+        const int n1 = n + 1;
+        const int b = (int)angBin[c];
+        const uint32_t coneMask = (dc <= nearDepotThresh)
+                                      ? 0xFFFFFFFFu
+                                      : ((1u << ((b - 1) & 31)) | (1u << b) | (1u << ((b + 1) & 31)));
+        int minDn = dc - ((bestScore + slack + 1) >> 1);
+        if (headOk) {
+          const int depC = (arrH > ce ? arrH : ce) + cs;
+          for (uint32_t bm = depHeadMask & coneMask; bm; bm &= bm - 1) {
+            const auto& bin = depHeadBin[__builtin_ctz(bm)];
+            for (uint32_t entry : bin) {
+              if ((int)(entry >> 16) < minDn) continue;
+              const int r = (int)(entry & 0xFFFFu);
+              if constexpr (NumForbid == 1) {
+                if (r == forbid1) continue;
+              } else if constexpr (NumForbid == 2) {
+                if (r == forbid1 || r == forbid2) continue;
+              }
+              const int rload = rldArr[r];
+              if (rload > qLim) continue;
+              const int sr = n1 + (r << 1);
+              const Dyn SR = dArr[sr];
+              const int dnH = (int)SR.dn;
+              if (dnH < minDn) continue;
+              const int v = (int)SR.nx;
+              const int twLim = dArr[v].L - depC;
+              const int pack =
+                  CapTight ? ((qLim - rload < minQ) ? (pw * (qLim - rload - halfMinQ)) : 0) : 0;
+              const int scLim = bestScore - 1 - dc + dnH - pack;
+              const int cbLim = twLim < scLim ? twLim : scLim;
+              if (cbLim < 0) continue;
+              const int64_t dx = (int64_t)cx - xyArr[v].x;
+              const int64_t dy = (int64_t)cy - xyArr[v].y;
+              const int64_t sq = dx * dx + dy * dy;
+              if (sq > (int64_t)cbLim * cbLim + cbLim) continue;
+              const int cb = exactSqrt(sq);
+              if (blinkLeft-- == 0) {
+                newBlink();
+                continue;
+              }
+              bestScore = dc + cb - dnH + pack;
+              bestAfter = sr;
+              bestAc = dc;
+              bestCb = cb;
+              if (bestScore + slack < 0) goto depot_done;
+              minDn = dc - ((bestScore + slack + 1) >> 1);
+            }
+          }
+        }
+        if (tailOk && bestScore + slack >= 0) {
+          const int maxStartT = cl < maxArrT ? cl : maxArrT;
+          const int* __restrict ddArr = depotDist.data();
+          for (uint32_t bm = depTailMask & coneMask; bm; bm &= bm - 1) {
+            const auto& bin = depTailBin[__builtin_ctz(bm)];
+            for (uint32_t entry : bin) {
+              if ((int)(entry >> 16) < minDn) continue;
+              const int r = (int)(entry & 0xFFFFu);
+              if constexpr (NumForbid == 1) {
+                if (r == forbid1) continue;
+              } else if constexpr (NumForbid == 2) {
+                if (r == forbid1 || r == forbid2) continue;
+              }
+              const int rload = rldArr[r];
+              if (rload > qLim) continue;
+              const int sr = n1 + (r << 1);
+              const int u = (int)dArr[sr + 1].pv;
+              const int dnT = ddArr[u];
+              if (dnT < minDn) continue;
+              const int twLim = maxStartT - dArr[u].Dep;
+              const int pack =
+                  CapTight ? ((qLim - rload < minQ) ? (pw * (qLim - rload - halfMinQ)) : 0) : 0;
+              const int scLim = bestScore - 1 - dc + dnT - pack;
+              const int acLim = twLim < scLim ? twLim : scLim;
+              if (acLim < 0) continue;
+              const int64_t dx = (int64_t)cx - xyArr[u].x;
+              const int64_t dy = (int64_t)cy - xyArr[u].y;
+              const int64_t sq = dx * dx + dy * dy;
+              if (sq > (int64_t)acLim * acLim + acLim) continue;
+              const int ac = exactSqrt(sq);
+              if (blinkLeft-- == 0) {
+                newBlink();
+                continue;
+              }
+              bestScore = ac + dc - dnT + pack;
+              bestAfter = u;
+              bestAc = ac;
+              bestCb = dc;
+              if (bestScore + slack < 0) goto depot_done;
+              minDn = dc - ((bestScore + slack + 1) >> 1);
+            }
+          }
+        }
+      depot_done:;
       }
     }
 
@@ -4153,6 +4277,33 @@ struct Solver {
       }
     };
     if (m) prefetchLists(ord[0]);
+#ifndef DEPOT_STRIDE
+#define DEPOT_STRIDE 8
+#endif
+    const bool prevDep = checkDepotEnds;
+    checkDepotEnds = (!fleetMode && !activeR.empty() &&
+                      ((++depotRecCtr & (DEPOT_STRIDE - 1)) == 0));
+    if (checkDepotEnds) {
+      for (uint32_t bm = depHeadMask; bm; bm &= bm - 1) depHeadBin[__builtin_ctz(bm)].clear();
+      for (uint32_t bm = depTailMask; bm; bm &= bm - 1) depTailBin[__builtin_ctz(bm)].clear();
+      depHeadMask = depTailMask = 0;
+      const Dyn* __restrict dArr = D.data();
+      const int* __restrict ddArr = depotDist.data();
+      const uint8_t* __restrict abArr = angBin.data();
+      const int n1 = n + 1;
+      for (int r : activeR) {
+        const int sr = n1 + (r << 1);
+        const Dyn SR = dArr[sr];
+        const int v = (int)SR.nx;
+        const int u = (int)dArr[sr + 1].pv;
+        const uint8_t bh = abArr[v];
+        const uint8_t bt = abArr[u];
+        depHeadBin[bh].push_back(((uint32_t)SR.dn << 16) | (uint32_t)r);
+        depTailBin[bt].push_back(((uint32_t)ddArr[u] << 16) | (uint32_t)r);
+        depHeadMask |= (1u << bh);
+        depTailMask |= (1u << bt);
+      }
+    }
     for (int i = 0; i < m; i++) {
       int c = ord[i];
       if (i + 1 < m) prefetchLists(ord[i + 1]);
@@ -4160,12 +4311,17 @@ struct Solver {
         insertAfterKnown(c, bestAfter, bestAc, bestCb);
       else
         absent.push_back(c);
-      if ((int)absent.size() > failMax) return;
+      if ((int)absent.size() > failMax) {
+        checkDepotEnds = prevDep;
+        return;
+      }
       if (total - (m - i) > costMax && used >= oUsed) {
         absent.assign((size_t)std::min(failMax, n) + 1, c);
+        checkDepotEnds = prevDep;
         return;
       }
     }
+    checkDepotEnds = prevDep;
   }
 
   // Deterministic/greedy recreate with forceScan (for SREX child reconstruction)
@@ -8742,7 +8898,9 @@ int main(int argc, char** argv) {
       if (g_stop) break;
     }
     justBanked = false;
-    const double span = std::max(0.5, std::min(0.16, 0.08 + 0.04 * cycle) * limit);
+    const double span = (cycle == 0 && M.n >= 2000)
+                            ? std::max(0.08 * limit, 0.39 * limit - elapsed())
+                            : std::max(0.5, (M.n >= 2000 ? 0.10 : std::min(0.16, 0.08 + 0.04 * cycle)) * limit);
     const Sol before = best;
     const bool runBank = DIST_BANK && cycle > 0 && lastViableStalled && bankCooldown == 0;
     const bool runMem = MEM_STACK && !runBank && cycle > 0 && lastViableStalled && bankCooldown > 0 && memCooldown == 0 && (int)best.r.size() >= 6;
@@ -8772,9 +8930,11 @@ int main(int argc, char** argv) {
       }
       report("memetico");
     } else {
-      const double tHi = (cycle == 0) ? t0 : (lastViableStalled ? 0.50 * t0 : REHEAT_T * t0);
+      const double tHi = (cycle == 0) ? t0
+                         : (lastViableStalled ? 0.50 * t0 : ((cycle == 1 && M.n >= 2000) ? 0.40 * t0 : REHEAT_T * t0));
       anneal(tHi, span, tfTarget);
-      const bool moved = best.r.size() < before.r.size() || best.cost <= (long long)(0.998 * before.cost);
+      const double stallMul = (M.n >= 2000) ? 0.9995 : 0.998;
+      const bool moved = best.r.size() < before.r.size() || best.cost <= (long long)(stallMul * before.cost);
       lastViableStalled = !moved;
       if (bankCooldown > 0) bankCooldown--;
       if (memCooldown > 0) memCooldown--;
