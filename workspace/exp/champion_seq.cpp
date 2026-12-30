@@ -184,6 +184,9 @@ static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 #ifndef PF_FOCUS  // share of kicks aimed at one route holding at least half of the lateness
 #define PF_FOCUS 0.5
 #endif
+#ifndef PF_HEAD  // customers with fewer feasible predecessors than this also try every route start
+#define PF_HEAD 0
+#endif
 #ifndef PF_GAIN
 #define PF_GAIN 1
 #endif
@@ -5613,6 +5616,11 @@ struct Solver {
       }
       star(u, v);
     }
+    // First in some route: the only place for a customer that hardly anyone can precede
+    if (PF_HEAD && m.type == NO && (predCnt[u] < PF_HEAD || (PR[ru].twV && pPos[u] <= 2))) {
+      dNew = depotDist[u];
+      for (int r : pActiveR) after(S(r));
+    }
     if (m.type == NO) return false;
     if (m.type == STAR) {
       const int a = m.a, b = m.b, r1 = (int)PD[a].rt, r2 = (int)PD[b].rt;
@@ -5882,6 +5890,8 @@ struct Solver {
       int v = sn[k].id;
       if (PD[v].rt >= 0) evalBeforeV(v, sn[k].d);
     }
+    if (PF_HEAD && blink > 0 && predCnt[c] < PF_HEAD)
+      for (int r : pActiveR) evalA(S(r), depotDist[c]);
     const int nl = blink > 0 && bestA >= 0 ? 0 : std::min(40, K);
     const Nbr* __restrict nb = nbr.data() + (size_t)c * K;
     for (int k = 1; k < nl; k++) {
