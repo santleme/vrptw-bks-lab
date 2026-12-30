@@ -188,10 +188,13 @@ static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 #define PF_HEAD 0
 #endif
 #ifndef PF_QUIT  // share of the time after which a target still far from feasible is dropped
-#define PF_QUIT 0.10
+#define PF_QUIT 0.20
 #endif
 #ifndef PF_IMP  // extra price, in multiples of its lateness, of an arc that no route can use in time
 #define PF_IMP 0
+#endif
+#ifndef PF_NEAR  // with at most this much lateness, 9 of 10 kicks start on a late route instead of 5
+#define PF_NEAR 0
 #endif
 #ifndef PF_GAIN
 #define PF_GAIN 1
@@ -5708,7 +5711,7 @@ struct Solver {
   // Strings around a seed (half the time from a late route) leave and come back at least penalty
   void pKick(double wT, double wC) {
     int seed = 1 + rng.below(n);
-    if (!pInfeasR.empty() && rng.real() < 0.5) {
+    if (!pInfeasR.empty() && rng.real() < (pTotTwV <= PF_NEAR ? 0.9 : 0.5)) {
       const int r = pInfeasR[rng.below((int)pInfeasR.size())];
       int k = rng.below(std::max(1, PR[r].cnt)), v = (int)PD[S(r)].nx;
       while (k-- > 0) v = (int)PD[v].nx;
@@ -5820,7 +5823,7 @@ struct Solver {
 #endif
         if (g_stop || t >= deadline) break;
         // A reachable target loses most of its lateness early; otherwise leave the time to Phase 2
-        if (t - start > PF_QUIT * span && minTw > 0.35 * tw0 && minTw > 5 * avgE) break;
+        if (t - start > PF_QUIT * span && minTw > 0.5 * tw0 && minTw > 5 * avgE) break;
         T = PF_T0 * avgE * std::pow(PF_T1 / PF_T0, f);
         wT = PF_W0 * std::pow(PF_W1 / PF_W0, f);
 #ifdef PF_LOG

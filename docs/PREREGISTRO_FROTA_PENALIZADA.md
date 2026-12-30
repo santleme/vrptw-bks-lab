@@ -43,3 +43,11 @@ ajustada? Com 2 ou mais cortes em 4 numa delas, há generalização; com 0 em 8,
 `results/fora_oficial.txt`. **0 cortes em 7 tentativas da busca nova.** Na n895 semente 63 a rota já tinha sido cortada
 pela fase antiga do solver, antes da busca nova; não conta. Menor atraso: n957 com 2, 5, 6 e 17; n895 com 69, 86 e 173.
 Pelo critério registrado, a generalização do corte não foi demonstrada.
+
+### Ajustes seguintes (60 s de busca, 8 sementes por braço, nenhum corte em nenhum)
+
+- Cobrança de pares impossíveis (`PF_IMP=5`): n1001, menor atraso mediano 203 com, 236 sem; 4 sementes melhores e 4 piores. Desligada.
+- Acabamento nas rotas atrasadas (`PF_NEAR=100`): n957, 30 com, 35 sem; 4 a 4. Desligado.
+- `PF_QUIT` abandonava tentativas viáveis da n957 em orçamento curto (1 de 8). Passou de 10% do tempo e 35% do atraso
+  inicial para 20% e 50%: nenhum abandono em 16 na n957; na n701, 4 de 4 cortes, com 45 a 57 s virtuais gastos depois
+  do corte, em vez de 226 a 286. As versões anteriores no tempo oficial não foram afetadas.

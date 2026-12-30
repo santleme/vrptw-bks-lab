@@ -1,0 +1,16 @@
+XTW-n957 ac0 154 sem corte penal k=74 tw=68 menor=53 it=649424 virtual=98.25 real=79.11
+XTW-n957 ac0 151 sem corte penal k=74 tw=404 menor=299 it=613968 virtual=95.23 real=80.04
+XTW-n957 ac0 152 sem corte penal k=74 tw=60 menor=36 it=668448 virtual=102.60 real=80.71
+XTW-n957 ac0 153 sem corte penal k=74 tw=2 menor=1 it=652064 virtual=100.80 real=81.07
+XTW-n957 ac0 157 sem corte penal k=74 tw=116 menor=83 it=633664 virtual=99.49 real=81.48
+XTW-n957 ac0 156 sem corte penal k=74 tw=43 menor=33 it=637168 virtual=99.68 real=81.76
+XTW-n957 ac0 158 sem corte penal k=74 tw=27 menor=25 it=634624 virtual=100.21 real=82.53
+XTW-n957 ac0 155 sem corte penal k=74 tw=36 menor=29 it=670528 virtual=114.59 real=90.19
+XTW-n957 ac1 151 sem corte penal k=74 tw=295 menor=213 it=619072 virtual=95.80 real=80.18
+XTW-n957 ac1 154 sem corte penal k=74 tw=7 menor=7 it=639056 virtual=97.11 real=79.06
+XTW-n957 ac1 152 sem corte penal k=74 tw=21 menor=12 it=636880 virtual=99.13 real=80.58
+XTW-n957 ac1 153 sem corte penal k=74 tw=34 menor=31 it=629808 virtual=98.36 real=80.95
+XTW-n957 ac1 156 sem corte penal k=74 tw=67 menor=34 it=606656 virtual=96.32 real=81.61
+XTW-n957 ac1 157 sem corte penal k=74 tw=32 menor=19 it=584384 virtual=94.07 real=81.28
+XTW-n957 ac1 155 sem corte penal k=74 tw=45 menor=35 it=615632 virtual=108.55 real=90.43
+XTW-n957 ac1 158 sem corte penal k=74 tw=44 menor=28 it=627296 virtual=99.40 real=81.91
