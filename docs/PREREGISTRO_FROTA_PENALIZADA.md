@@ -26,3 +26,14 @@ Limite de 300 s por execução em vez do oficial, sementes 61 e 62, 8 processos 
 desistência antecipada (`PF_QUIT`). Relata rotas finais, distância final e tempo que sobrou para a distância.
 Mesmos critérios 2 e 3 acima. O critério 1 não se aplica: com 300 s a fase de frota tem 24% do tempo oficial da n701.
 Um resultado bom aqui não liga o padrão sozinho; pede confirmação no tempo oficial.
+
+### Resultado da versão curta
+
+`research/fleet_pen/results/geral_300s.txt`, 16 soluções aprovadas pelo verificador. Critérios 2 e 3 atendidos: nenhum
+par com mais rotas, e distância média 0,02% menor nos 7 pares empatados em rotas (de -0,37% a +0,24%). Um par ganhou
+uma rota (n701, semente 62). Fora do ajuste (n895, n957) não houve corte em 300 s.
+
+## Fase de frota no tempo oficial, fora do ajuste (registrada antes de rodar)
+
+n895 (1611 s) e n957 (1722 s), sementes 63 a 66, só a fase de frota. Pergunta: a busca corta alguma vez onde não foi
+ajustada? Com 2 ou mais cortes em 4 numa delas, há generalização; com 0 em 8, o ganho em rotas fica só na n701.
