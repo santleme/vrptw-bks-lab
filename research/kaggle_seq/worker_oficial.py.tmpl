@@ -1,0 +1,95 @@
+# Roda no Kaggle: varredura de tempo oficial (1.8*n) com o binário único commitado.
+# 2 processos por kernel (1 núcleo físico cada). Tudo em /kaggle/working gravado a cada execução.
+import base64, io, json, lzma, os, re, subprocess, sys, tarfile, time
+from pathlib import Path
+
+PARTE, INSTANCIAS, SEMENTE = "@PARTE@", @INSTANCIAS@, @SEMENTE@
+LIMITES = @LIMITES@
+W = Path("/kaggle/working"); T = Path("/tmp/pacote"); T.mkdir(exist_ok=True)
+tarfile.open(fileobj=io.BytesIO(lzma.decompress(base64.b85decode(PACOTE)))).extractall(T)
+BKS = json.loads((T / "bks.json").read_text())
+(T / "solver").chmod(0o755)
+
+def sh(c):
+    return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=60).stdout
+
+(W / "ambiente.txt").write_text("commit @COMMIT@\n" + sh("lscpu; nvidia-smi -L; free -g; sha256sum /tmp/pacote/*"))
+fis = {}
+for c in sorted(os.sched_getaffinity(0)):
+    try:
+        k = Path(f"/sys/devices/system/cpu/cpu{c}/topology/thread_siblings_list").read_text().strip()
+    except OSError:
+        k = str(c)
+    fis.setdefault(k, c)
+nucleos = list(fis.values())[:2] if len(fis) > 1 else sorted(os.sched_getaffinity(0))[:2]
+print("nucleos usados:", nucleos, "fisicos:", len(fis), flush=True)
+
+R = []
+
+def resumo():
+    L = ["# Oficial @PARTE@, commit @COMMIT@, semente @SEMENTE@", "",
+         "| Instância | Limite (s) | BKS (K/D) | Obtido (K/D) | Gap dist | Banco | virtual/real (dist) |",
+         "|---|---:|---:|---:|---:|---:|---:|"]
+    for r in R:
+        bk = BKS[f"XTW-n{r['instancia']}"]
+        got = f"{r['rotas']} / {r['distancia']}" if r["viavel"] else "INVIÁVEL"
+        if r["viavel"] and r["rotas"] == bk["routes"]:
+            gap = f"{(r['distancia'] / bk['distance'] - 1) * 100:+.2f}%"
+        elif r["viavel"]:
+            gap = f"K{r['rotas'] - bk['routes']:+d}"
+        else:
+            gap = "ERR"
+        L.append(f"| n{r['instancia']} | {r['limite']} | {bk['routes']} / {bk['distance']} | {got} | {gap} | {r['banco_count']} | {r['vr_dist']} |")
+    (W / "resumo.md").write_text("\n".join(L) + "\n")
+
+def vr_ratio(lines, tag):
+    for l in reversed(lines):
+        if l.startswith(tag + " "):
+            mv = re.search(r"virtual=([0-9.]+)", l)
+            mr = re.search(r"real=([0-9.]+)", l)
+            if mv and mr and float(mr[1]) > 0:
+                return f"{float(mv[1]) / float(mr[1]):.2f}x"
+    return "-"
+
+for idx0 in range(0, len(INSTANCIAS), len(nucleos)):
+    lote = INSTANCIAS[idx0:idx0 + len(nucleos)]
+    P = []
+    for k, i in enumerate(lote):
+        lim = LIMITES[str(i)]
+        nome = f"n{i}.s{SEMENTE}"
+        o, e = open(W / f"{nome}.sol", "w"), open(W / f"{nome}.log", "w")
+        P.append((i, lim, nome, time.monotonic(), subprocess.Popen(
+            ["taskset", "-c", str(nucleos[k % len(nucleos)]), str(T / "solver"), str(T / f"XTW-n{i}.vrp"), str(lim), str(SEMENTE)],
+            stdout=o, stderr=e), o, e))
+    for i, lim, nome, t0, p, o, e in P:
+        try:
+            p.wait(max(1, lim + 120 - (time.monotonic() - t0)))
+        except subprocess.TimeoutExpired:
+            p.kill(); p.wait()
+        seg = time.monotonic() - t0
+        o.close(); e.close()
+        v = subprocess.run([sys.executable, str(T / "verify.py"), str(T / f"XTW-n{i}.vrp"), str(W / f"{nome}.sol")],
+                           capture_output=True, text=True, timeout=120)
+        saida = (v.stdout + v.stderr).strip()
+        (W / f"{nome}.verificacao.txt").write_text(saida + "\n")
+        m = re.search(r"viavel=(\w+) rotas=(\d+) distancia=(\d+)", saida)
+        lines = [x.strip() for x in (W / f"{nome}.log").read_text().splitlines() if x.strip()]
+        r = dict(
+            instancia=i, limite=lim, semente=SEMENTE,
+            viavel=bool(m and m[1] == "True"),
+            rotas=int(m[2]) if m else None,
+            distancia=int(m[3]) if m else None,
+            codigo=p.returncode, segundos=round(seg, 1),
+            banco_count=sum(1 for x in lines if x.startswith("banco ")),
+            reaquece_count=sum(1 for x in lines if x.startswith("reaquece ")),
+            vr_dist=vr_ratio(lines, "dist"),
+            vr_fim=vr_ratio(lines, "fim"),
+            fases=[x for x in lines if re.match(r"inicio|frota|dist|banco|reaquece|fim|corte|sem corte", x)],
+        )
+        R.append(r)
+        with open(W / "resultados.jsonl", "a") as g:
+            g.write(json.dumps(r, ensure_ascii=False) + "\n")
+        print(nome, saida, f"banco={r['banco_count']} reaq={r['reaquece_count']} vr_dist={r['vr_dist']} {seg:.0f}s", flush=True)
+    resumo()
+
+print((W / "resumo.md").read_text())
