@@ -63,3 +63,15 @@ Comparação lexicográfica por instância: soma das rotas nas 3 sementes e, no 
 nas instâncias empatadas em rotas não for mais de 0,3% pior na média delas. Diferença de distância com 3 sementes é
 descritiva; não se declara ganho ou perda de distância em uma instância isolada.
 A distância de soluções com número diferente de rotas não se compara.
+
+## Aposta estrutural: recombinação de soluções com K-1 rotas (`PF_SREX`)
+
+Quatro soluções independentes com K-1 rotas (40% do tempo da fase), depois filhos: o grupo de rotas em volta de uma rota
+atrasada de A dá lugar às rotas de B que compartilham seus clientes, com 1.500 passos de reparo por filho.
+
+Primeira rodada, tempo oficial: n957, sementes 63-66: **1 corte em 4** (semente 66, 74 rotas); busca atual 0 em 4 nas
+mesmas sementes. n1001, sementes 131-134: 0 em 4, menor atraso 181 a 249 (busca atual: 171 a 247). Não ajuda a n1001.
+
+**Segunda rodada, registrada antes de rodar (só n957, sem mexer em parâmetro):** recombinação nas sementes 67-74 e
+controle nas 63-70, idêntico mas com B = A (só recomeços e reparo). A recombinação entra como candidata se somar 3 ou
+mais cortes em 12. Se o controle cortar tanto quanto ela nas sementes comuns (63-70), o mérito é dos recomeços.

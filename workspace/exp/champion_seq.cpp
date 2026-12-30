@@ -196,6 +196,16 @@ static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 #ifndef PF_NEAR  // with at most this much lateness, 9 of 10 kicks start on a late route instead of 5
 #define PF_NEAR 0
 #endif
+#ifndef PF_SELF  // control: a child is its own parent, so only the restarts and the repair remain
+#define PF_SELF 0
+#endif
+#ifndef PF_SREX  // recombine PF_POOL solutions, built in the PF_PAR share of the time; PF_EDU repair steps a child
+#define PF_SREX 0
+#define PF_POOL 4
+#define PF_PAR 0.4
+#define PF_EDU 1500
+#define PF_TE 0.3
+#endif
 #ifndef PF_GAIN
 #define PF_GAIN 1
 #endif
@@ -5881,6 +5891,178 @@ struct Solver {
     return true;
   }
 
+  // ---- Recombination of complete K-1 solutions that still have lateness (PF_SREX) ----
+  struct PSol { vector<vector<int>> r; int tw = 1 << 30; long long d = 0; };
+  void pSnap(PSol& o) const {
+    o.r.resize(pActiveR.size()), o.tw = pTotTwV, o.d = 0;
+    for (size_t i = 0; i < pActiveR.size(); i++) {
+      const int r = pActiveR[i];
+      o.r[i].clear(), o.d += pRouteDist(r);
+      for (int v = (int)PD[S(r)].nx; v != T(r); v = (int)PD[v].nx) o.r[i].push_back(v);
+    }
+  }
+  void pLoad(const vector<vector<int>>& R) {
+    for (int c = 1; c <= n; c++) PD[c].rt = -1, pC[c] = 0;
+    for (size_t i = 0; i < pActiveR.size(); i++) pSetRoute(pActiveR[i], R[i]);
+  }
+  void pSearchQueue(double wT, double wC) {
+    for (size_t h = 0; h < pQueue.size() && h < 400; h++) {
+      const int u = pQueue[h];
+      pInQ[u] = 0;
+      for (int g = 0; g < 8 && pImprove(u, wT, wC); g++) {}
+    }
+    for (int u : pQueue) pInQ[u] = 0;
+    pQueue.clear();
+  }
+  // Annealing from the loaded state until endT or maxIt steps; best = least late state seen. True: feasible.
+  bool pAnneal(double endT, long long maxIt, double Ta, double Tb, double wa, double wb, double wC, PSol& best,
+               long long& itTotal) {
+    long long D0 = 0;
+    for (int r : pActiveR) D0 += pRouteDist(r);
+    const double start = elapsed(), span = std::max(1e-9, endT - start);
+    double T = Ta, wT = wa;
+    pSnap(best);
+    for (long long it = 0; pTotTwV > 0 || pTotCapV > 0; it++, itTotal++) {
+      if ((it & 15) == 0) {
+        const double t = elapsed(), f = std::min(1.0, std::max((t - start) / span, (double)it / maxIt));
+        if (g_stop || f >= 1.0) return false;
+        T = Ta * std::pow(Tb / Ta, f), wT = wa * std::pow(wb / wa, f);
+      }
+      tick(OP_PSTEP);
+      const int cap0 = pTotCapV;
+      for (int k = 0; k < pUndoLen; k++) pSaved[pUndo[k].r] = 0;
+      pUndoLen = 0;
+      pKick(wT, wC);
+      pSearchQueue(wT, wC);
+      long long D1 = D0;
+      double dLate = 0;
+      for (int k = 0; k < pUndoLen; k++) {
+        const int r = pUndo[k].r;
+        D1 += pRouteDist(r) - pUndo[k].dist, dLate += pLate(r) - pUndo[k].late;
+      }
+      if ((double)(D1 - D0) + wT * dLate + wC * (pTotCapV - cap0) < -T * std::log(rng.real() + 1e-300)) D0 = D1;
+      else
+        for (int k = 0; k < pUndoLen; k++) pSetRoute(pUndo[k].r, pUndo[k].seq);
+      if (PF_GROW > 0 && it % PF_EVERY == PF_EVERY - 1) pReprice();
+      if (pTotCapV == 0 && pTotTwV < best.tw) pSnap(best);
+    }
+    return true;
+  }
+  // Child of A: the routes around a late one are replaced by the routes of B that share their customers
+  void pCross(const PSol& A, const PSol& B, double wT, double wC) {
+    const int R = (int)A.r.size(), m = 1 + rng.below(std::min(8, R / 2));
+    vector<int> late, inA(R, 0), inB(R, 0), ownA(n + 1), ownB(n + 1), cnt(R);
+    for (int i = 0; i < R; i++) {
+      if (PR[pActiveR[i]].twV) late.push_back(i);
+      for (int c : A.r[i]) ownA[c] = i;
+      for (int c : B.r[i]) ownB[c] = i;
+    }
+    vector<int> sa{late.empty() ? rng.below(R) : late[rng.below((int)late.size())]}, sb;
+    inA[sa[0]] = 1;
+    auto grow = [&](const vector<vector<int>>& from, const vector<int>& set, const vector<int>& own, vector<int>& in,
+                    vector<int>& to) {
+      std::fill(cnt.begin(), cnt.end(), 0);
+      for (int i : set)
+        for (int c : from[i]) cnt[own[c]]++;
+      int b = -1;
+      for (int i = 0; i < R; i++)
+        if (!in[i] && (b < 0 || cnt[i] > cnt[b] || (cnt[i] == cnt[b] && rng.below(2)))) b = i;
+      in[b] = 1, to.push_back(b);
+    };
+    while ((int)sb.size() < m) {
+      grow(A.r, sa, ownB, inB, sb);
+      if ((int)sa.size() < m) grow(B.r, sb, ownA, inA, sa);
+    }
+    vector<char> moved(n + 1, 0);
+    for (int i : sb)
+      for (int c : B.r[i]) moved[c] = 1;
+    vector<vector<int>> ch(R);
+    vector<int> out, touch;
+    for (int i = 0; i < R; i++) {
+      if (inA[i]) {
+        for (int c : A.r[i])
+          if (!moved[c]) out.push_back(c);
+        continue;
+      }
+      for (int c : A.r[i])
+        if (!moved[c]) ch[i].push_back(c);
+      if (ch[i].size() != A.r[i].size()) touch.push_back(i);
+    }
+    for (int k = 0; k < m; k++) ch[sa[k]] = B.r[sb[k]], touch.push_back(sa[k]);
+    pLoad(ch);
+    for (int i = (int)out.size() - 1; i > 0; i--) std::swap(out[i], out[rng.below(i + 1)]);
+    for (int c : out) pInsertMinPen(c, wC, wT, 1.0, 0.01), pPush(c);
+    for (int r : pActiveR) pFix(r);
+    for (int k = 0; k < pUndoLen; k++) pSaved[pUndo[k].r] = 0;
+    pUndoLen = 0;
+    for (int i : touch)
+      for (int c : ch[i]) pPush(c);
+    pLog = true;
+    pSearchQueue(wT, wC);
+  }
+  // Several independent K-1 solutions first, then children of pairs until one has no lateness
+  bool penalisedRecomb(double deadline, long long& it) {
+    pLog = false;
+    pLoadFromSolver();
+    pVer.assign(n + 1, 0), pTested.assign(n + 1, -1), pClock = 0;
+    pSaved.assign(n + 1, 0), pPos.assign(3 * n + 3, 0), pInQ.assign(n + 1, 0);
+    pC.assign(3 * n + 3, 0.0), pPre.assign(3 * n + 3, 0.0);
+    pQueue.clear(), pUndoLen = 0;
+    const double avgE = (double)total / std::max(1, n + used), wC = 20.0 * avgE / std::max(1.0, avgQ);
+    int drop = pActiveR[0];
+    for (int r : pActiveR)
+      if (PR[r].cnt < PR[drop].cnt) drop = r;
+    vector<int> out;
+    for (int v = (int)PD[S(drop)].nx; v != T(drop); v = (int)PD[v].nx) out.push_back(v);
+    for (int v : out) PD[v].rt = -1;
+    pLink(S(drop), T(drop));
+    pRecomputeRoute(drop);
+    pActiveR.erase(std::find(pActiveR.begin(), pActiveR.end(), drop));
+    for (int c : out) pInsertMinPen(c, wC, PF_W0, PF_DW);
+    for (int r : pActiveR) pFix(r);
+    pLog = true;
+    PSol s0, kid;
+    pSnap(s0);
+    vector<PSol> pool(PF_POOL);
+    const double start = elapsed(), slot = PF_PAR * (deadline - start) / PF_POOL;
+    bool ok = false;
+    for (int i = 0; i < PF_POOL && !ok && !g_stop; i++) {
+      pLoad(s0.r);
+      ok = pAnneal(start + (i + 1) * slot, 1LL << 40, PF_T0 * avgE, PF_T1 * avgE, PF_W0, PF_W1, wC, pool[i], it);
+      if (!ok && i == 0 && pool[0].tw > 0.5 * s0.tw && pool[0].tw > 5 * avgE) break;
+    }
+    const bool lost = !ok && pool[0].tw > 0.5 * s0.tw && pool[0].tw > 5 * avgE;
+    if (!ok) {
+      fprintf(stderr, "pais:");
+      for (auto& q : pool) fprintf(stderr, " %d", q.tw);
+      fprintf(stderr, " virtual=%.2f\n", elapsed());
+    }
+    long long kids = 0, better = 0;
+    while (!ok && !lost && !g_stop && elapsed() < deadline) {
+      const int a = rng.below(PF_POOL), b = (a + 1 + rng.below(PF_POOL - 1)) % PF_POOL;
+      pLoad(pool[a].r);
+      pCross(pool[a], pool[PF_SELF ? a : b], PF_W1, wC);
+      ok = pAnneal(deadline, PF_EDU, PF_TE * avgE, PF_T1 * avgE, 5.0, PF_W1, wC, kid, it);
+      kids++;
+      if (!ok && (kid.tw < pool[a].tw || (kid.tw == pool[a].tw && kid.d < pool[a].d)))
+        better += kid.tw < pool[a].tw, std::swap(pool[a], kid);
+    }
+    pLog = false;
+    int m = 1 << 30;
+    for (auto& q : pool) m = std::min(m, q.tw);
+    fprintf(stderr, "recombinacao filhos=%lld melhores=%lld menor=%d\n", kids, better, m);
+    if (!ok) {
+      fprintf(stderr, "sem corte penal k=%d tw=%d menor=%d it=%lld virtual=%.2f real=%.2f\n", (int)pActiveR.size(), m, m, it,
+              elapsed(), wall());
+      return false;
+    }
+    maxRoutes = (int)pActiveR.size();
+    if (!pVerifyAndImport({})) return false;
+    syncBestFull();
+    fprintf(stderr, "corte penal rotas=%d dist=%lld it=%lld virtual=%.2f\n", used, total, it, elapsed());
+    return true;
+  }
+
   // Insert unrouted customer c into PD at minimum-penalty position
   bool pInsertMinPen(int c, double aCap, double aTw, double aDist, double blink = 0) {
     const int qc = TW[c].q;
@@ -8411,7 +8593,7 @@ int main(int argc, char** argv) {
 #ifdef PF_SEC
         s.penalisedFleet(elapsed() + PF_SEC, it);  // timing runs only
 #else
-        while (s.used > lb && s.penalisedFleet(0.42 * plan, it)) {}
+        while (s.used > lb && (PF_SREX ? s.penalisedRecomb(0.42 * plan, it) : s.penalisedFleet(0.42 * plan, it))) {}
 #endif
       }
     return it;
