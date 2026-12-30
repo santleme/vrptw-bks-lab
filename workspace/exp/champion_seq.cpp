@@ -193,6 +193,9 @@ static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 #ifndef T_SCALE  // scale temperature thresholds by avgEdge instead of clamping at 95/4/25/35
 #define T_SCALE 1
 #endif
+#ifndef MEM_STACK  // run memeticStage (diverse elite pool + SREX) when viable and bank both stall
+#define MEM_STACK 1
+#endif
 #ifndef BANK_MAX  // most customers left out
 #define BANK_MAX 10
 #endif
@@ -8458,7 +8461,9 @@ struct Solver {
     bool dr = false;
 
     // 2A: anchor (30%) + two diverse elites (15% each)
-    its += educateBurst(dur * 0.30, std::clamp(1.65 * avgE(), 45.0, 90.0), 1.5, nullptr, 0.0,
+    const double tAnchor = T_SCALE ? std::max(45.0, 1.65 * avgE()) : std::clamp(1.65 * avgE(), 45.0, 90.0);
+    const double tEnd = T_SCALE ? 0.08 * avgE() : 1.5;
+    its += educateBurst(dur * 0.30, tAnchor, tEnd, nullptr, 0.0,
                         true, 0.2, gBest, dr);
     pool.add(gBest, n, cloneThr);
     for (int k = 0; k < 2 && !g_stop; k++) {
@@ -8502,8 +8507,11 @@ struct Solver {
       if (used < bUsed || (used == bUsed && total < bTotal)) saveBest();
       restoreBest();
       const double f = std::clamp((elapsed() - start) / dur, 0.0, 1.0);
+      const double tEduHi = T_SCALE ? std::max(18.0, avgE() * (1.35 - 0.7 * f))
+                                    : std::clamp(avgE() * (1.35 - 0.7 * f), 18.0, 75.0);
+      const double tEduLo = T_SCALE ? std::max(1.0, avgE() * (0.06 - 0.03 * f)) : (1.25 - 0.75 * f);
       its += educateBurst(std::min(edu, std::max(0.0, endT - elapsed())),
-                          std::clamp(avgE() * (1.35 - 0.7 * f), 18.0, 75.0), 1.25 - 0.75 * f,
+                          tEduHi, tEduLo,
                           &seam, 0.35, true, std::min(0.15, edu * 0.25), gBest, dr);
       Elite off = extractElite();
       if (off.used < gBest.used || (off.used == gBest.used && off.cost < gBest.cost)) gBest = off;
@@ -8705,12 +8713,13 @@ int main(int argc, char** argv) {
   const double avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
   const double t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
   const double tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
-  int bankCooldown = 0;
+  int bankCooldown = 0, memCooldown = 0;
   bool lastViableStalled = false;
   for (int cycle = 0; !g_stop; cycle++) {
     const double span = std::max(0.5, std::min(0.16, 0.08 + 0.04 * cycle) * limit);
     const Sol before = best;
     const bool runBank = DIST_BANK && cycle > 0 && lastViableStalled && bankCooldown == 0;
+    const bool runMem = MEM_STACK && !runBank && cycle > 0 && lastViableStalled && bankCooldown > 0 && memCooldown == 0 && (int)best.r.size() >= 6;
     if (runBank) {
       cur = soloRound(M, best, rng, it2, [&](Solver& s) {
         return s.bankAnneal(elapsed() + span, 1.2 * avgEdge, 0.07 * avgEdge);
@@ -8723,12 +8732,25 @@ int main(int argc, char** argv) {
         bankCooldown = 3;
       }
       report("banco");
+    } else if (runMem) {
+      cur = soloRound(M, best, rng, it2, [&](Solver& s) {
+        return s.memeticStage(span);
+      });
+      if (cur.betterThan(best)) {
+        best = cur;
+        memCooldown = 0;
+        lastViableStalled = false;
+      } else {
+        memCooldown = 2;
+      }
+      report("memetico");
     } else {
       const double tHi = (cycle == 0) ? t0 : (lastViableStalled ? 0.50 * t0 : REHEAT_T * t0);
       anneal(tHi, span, tfTarget);
       const bool moved = best.r.size() < before.r.size() || best.cost <= (long long)(0.998 * before.cost);
       lastViableStalled = !moved;
       if (bankCooldown > 0) bankCooldown--;
+      if (memCooldown > 0) memCooldown--;
       report(cycle == 0 ? "dist" : "reaquece");
     }
     if (!g_stop && (cycle == 0 || best.betterThan(before))) printSol(M, best);
