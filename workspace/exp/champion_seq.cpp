@@ -190,6 +190,12 @@ static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 #ifndef DIST_BANK  // stuck distance search: alternate bank annealing with the reheats of Phase 3
 #define DIST_BANK 1
 #endif
+#ifndef T_SCALE  // scale temperature thresholds by avgEdge instead of clamping at 95/4/25/35
+#define T_SCALE 1
+#endif
+#ifndef EJ_FREQ  // run tryDistEjectionChain(u, 3) inside annealSlice every EJ_FREQ iters (0 = off)
+#define EJ_FREQ 0
+#endif
 #ifndef BANK_MAX  // most customers left out
 #define BANK_MAX 10
 #endif
@@ -790,6 +796,9 @@ struct Solver {
     absW = nullptr;
     maxRoutes = used;
     const double start = elapsed(), span = std::max(1e-9, endT - start), ratio = tLo / tHi;
+    const double baseEdge = T_SCALE ? (double)total / std::max(1, n + used) : 50.0;
+    const double lsFloor = T_SCALE ? 0.5 * baseEdge : 25.0;
+    const double lsHotCut = T_SCALE ? 0.7 * baseEdge : 35.0;
     double T = tHi;
     long long it = 0;
     while (!g_stop) {
@@ -805,13 +814,21 @@ struct Solver {
       else
         ruin(P.cbar, P.lmax, rng.real() < 0.30);
       const double thr = -T * std::log(rng.real() + 1e-300);
-      const double lsMargin = thr + std::max(25.0, 1.5 * T);
+      const double lsMargin = thr + std::max(lsFloor, 1.5 * T);
       recreate(false, 1, oTotal + (long long)lsMargin + 1);
       if (absent.size() == 1 && total < oTotal + lsMargin &&
           tryFeasibleEjectionChain(absent[0], 1, nullptr, -1, true))
         absent.clear();
-      if (absent.empty() && total < oTotal + lsMargin && (T < 35.0 || (it & 1) == 0))
+      if (absent.empty() && total < oTotal + lsMargin && (T < lsHotCut || (it & 1) == 0)) {
         leanLocalSearch(order, P.lsk);
+        if constexpr (EJ_FREQ > 0) {
+          if ((it % EJ_FREQ) == 0) {
+            for (int u : order) {
+              if (D[u].rt >= 0 && tryDistEjectionChain(u, 3)) break;
+            }
+          }
+        }
+      }
       if (!(absent.empty() && (used < oUsed || total < oTotal + thr))) {
         rollback();
         absent.clear();
@@ -857,11 +874,13 @@ struct Solver {
       if (rng.real() < 0.10) ruin(18.0, 7.0, rng.real() < 0.35);
       else ruin(P.cbar, P.lmax, rng.real() < 0.30);
       const double thr = -T * std::log(rng.real() + 1e-300), p0 = lam * price(bank);
-      const double lsMargin = thr + std::max(25.0, 1.5 * T);
+      const double lsFloor = T_SCALE ? 0.5 * base : 25.0;
+      const double lsHotCut = T_SCALE ? 0.7 * base : 35.0;
+      const double lsMargin = thr + std::max(lsFloor, 1.5 * T);
       recreate(false, BANK_MAX + 1, oTotal + (long long)(p0 + lsMargin) + 1);
       if ((int)absent.size() <= BANK_MAX) {
         const double p1 = lam * price(absent);
-        if (total + p1 < oTotal + p0 + lsMargin && (T < 35.0 || (it & 1) == 0)) leanLocalSearch(order, P.lsk);
+        if (total + p1 < oTotal + p0 + lsMargin && (T < lsHotCut || (it & 1) == 0)) leanLocalSearch(order, P.lsk);
         if (total + p1 < oTotal + p0 + thr) {
           commit();
           bank = absent;
@@ -8664,9 +8683,9 @@ int main(int argc, char** argv) {
   return 0;
 #endif
 
-  // Cools t0 -> P2_TF over `span` virtual seconds, starting from the best solution.
-  auto anneal = [&](double t0, double span) {
-    const double start = elapsed(), tf = std::min((double)P2_TF, t0);
+  // Cools t0 -> tf over `span` virtual seconds, starting from the best solution.
+  auto anneal = [&](double t0, double span, double tfTarget) {
+    const double start = elapsed(), tf = std::min(tfTarget, t0);
     const int rounds = std::max(1, (int)(span / P2_ROUND));
     auto temp = [&](double f) { return t0 * std::pow(tf / t0, std::clamp(f, 0.0, 1.0)); };
     cur = best;
@@ -8691,8 +8710,9 @@ int main(int argc, char** argv) {
   // ---- Phase 2 ----
   const Sol fleet = best;
   const double avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
-  const double t0 = std::clamp(1.75 * avgEdge, 55.0, 95.0);
-  if (!g_stop) anneal(t0, std::max(0.1, plan - elapsed()));
+  const double t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
+  const double tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
+  if (!g_stop) anneal(t0, std::max(0.1, plan - elapsed()), tfTarget);
   report("dist");
   if (!g_stop) printSol(M, best);
 
@@ -8716,7 +8736,7 @@ int main(int argc, char** argv) {
       if (g_stop) break;
     }
     const Sol before = best;
-    anneal(REHEAT_T * t0, std::max(0.5, REHEAT_LEN * limit));
+    anneal(REHEAT_T * t0, std::max(0.5, REHEAT_LEN * limit), tfTarget);
     if (best.betterThan(before)) {
       stale = 0;
       bankTried = false;
