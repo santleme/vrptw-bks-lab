@@ -8698,16 +8698,31 @@ int main(int argc, char** argv) {
 
   // ---- Phase 3 ----
   const bool stuck = DIST_BANK && best.r.size() == fleet.r.size() && best.cost > 0.999 * fleet.cost;
+  int stale = 0;
+  bool bankTried = false;
   while (!g_stop) {
-    if (stuck) {
+    if (stuck || (DIST_BANK && stale >= 1 && !bankTried)) {
       cur = soloRound(M, best, rng, it2, [&](Solver& s) {
         return s.bankAnneal(elapsed() + 0.15 * limit, 1.2 * avgEdge, 0.07 * avgEdge);
       });
-      if (cur.betterThan(best)) best = cur;
+      if (cur.betterThan(best)) {
+        best = cur;
+        stale = 0;
+        bankTried = false;
+      } else if (!stuck) {
+        bankTried = true;
+      }
       report("banco");
       if (g_stop) break;
     }
+    const Sol before = best;
     anneal(REHEAT_T * t0, std::max(0.5, REHEAT_LEN * limit));
+    if (best.betterThan(before)) {
+      stale = 0;
+      bankTried = false;
+    } else {
+      stale++;
+    }
     report("reaquece");
   }
   printSol(M, best);
