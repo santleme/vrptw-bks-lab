@@ -188,7 +188,7 @@ static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 #define PF_HEAD 0
 #endif
 #ifndef DIST_BANK  // stuck distance search: alternate bank annealing with the reheats of Phase 3
-#define DIST_BANK 0
+#define DIST_BANK 1
 #endif
 #ifndef BANK_MAX  // most customers left out
 #define BANK_MAX 10
@@ -8599,7 +8599,7 @@ static void printSol(const Solver& M, const Sol& s) {
 }
 
 #ifndef PACE
-#define PACE 0.6
+#define PACE 0.48
 #endif
 #ifndef REHEAT_T  // start temperature of a reheat, as a share of the Phase-2 one
 #define REHEAT_T 0.25
