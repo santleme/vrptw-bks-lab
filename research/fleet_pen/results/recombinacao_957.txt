@@ -1,0 +1,25 @@
+rec e recself: ver docs; linhas do registro
+rec.957.63 pais: 23 325 369 343 virtual=190.62|recombinacao filhos=1471 melhores=10 menor=23|sem corte penal k=74 tw=23 menor=23 it=7209616 virtual=433.94 real=395.52|
+rec.957.64 pais: 33 44 66 23 virtual=191.23|recombinacao filhos=1467 melhores=5 menor=4|sem corte penal k=74 tw=4 menor=4 it=8348064 virtual=433.94 real=389.15|
+rec.957.65 pais: 43 103 411 331 virtual=191.30|recombinacao filhos=1467 melhores=10 menor=39|sem corte penal k=74 tw=39 menor=39 it=7199296 virtual=433.95 real=397.68|
+rec.957.66 pais: 1 39 3 18 virtual=192.62|recombinacao filhos=1187 melhores=3 menor=1|corte penal rotas=74 dist=89567 it=7960469 virtual=388.88|
+rec.957.67 pais: 230 22 370 355 virtual=191.84|recombinacao filhos=1464 melhores=29 menor=22|sem corte penal k=74 tw=22 menor=22 it=8330992 virtual=433.94 real=389.66|
+rec.957.68 pais: 26 37 3 14 virtual=189.66|recombinacao filhos=1477 melhores=2 menor=3|sem corte penal k=74 tw=3 menor=3 it=7080608 virtual=433.95 real=383.25|
+rec.957.69 pais: 462 1073741824 1073741824 1073741824 virtual=69.02|recombinacao filhos=0 melhores=0 menor=462|sem corte penal k=74 tw=462 menor=462 it=4765088 virtual=69.02 real=62.16|
+rec.957.70 pais: 336 29 249 297 virtual=191.28|recombinacao filhos=1467 melhores=3 menor=28|sem corte penal k=74 tw=28 menor=28 it=8327264 virtual=433.95 real=393.83|
+rec.957.71 pais: 84 35 62 73 virtual=191.73|recombinacao filhos=1464 melhores=4 menor=35|sem corte penal k=74 tw=35 menor=35 it=7129680 virtual=433.94 real=385.08|
+rec.957.72 pais: 19 72 52 26 virtual=190.84|recombinacao filhos=1470 melhores=0 menor=19|sem corte penal k=74 tw=19 menor=19 it=7072656 virtual=433.94 real=389.36|
+rec.957.73 pais: 20 46 20 26 virtual=191.25|recombinacao filhos=1467 melhores=12 menor=8|sem corte penal k=74 tw=8 menor=8 it=8270336 virtual=433.94 real=388.00|
+rec.957.74 pais: 33 88 51 42 virtual=191.72|recombinacao filhos=1465 melhores=6 menor=32|sem corte penal k=74 tw=32 menor=32 it=7342496 virtual=433.95 real=382.64|
+recself.957.63 pais: 23 325 369 343 virtual=190.62|recombinacao filhos=1471 melhores=40 menor=20|sem corte penal k=74 tw=20 menor=20 it=7209616 virtual=433.94 real=395.60|
+recself.957.64 pais: 33 44 66 23 virtual=191.23|recombinacao filhos=1467 melhores=11 menor=7|sem corte penal k=74 tw=7 menor=7 it=8348064 virtual=433.94 real=385.75|
+recself.957.65 pais: 43 103 411 331 virtual=191.30|recombinacao filhos=1467 melhores=25 menor=30|sem corte penal k=74 tw=30 menor=30 it=7199296 virtual=433.95 real=398.77|
+recself.957.66 pais: 1 39 3 18 virtual=192.62|recombinacao filhos=1459 melhores=4 menor=1|sem corte penal k=74 tw=1 menor=1 it=8370128 virtual=433.94 real=393.70|
+recself.957.67 pais: 230 22 370 355 virtual=191.84|recombinacao filhos=1464 melhores=31 menor=21|sem corte penal k=74 tw=21 menor=21 it=8330992 virtual=433.94 real=379.18|
+recself.957.68 pais: 26 37 3 14 virtual=189.66|recombinacao filhos=1477 melhores=7 menor=3|sem corte penal k=74 tw=3 menor=3 it=7080608 virtual=433.95 real=370.01|
+recself.957.69 pais: 462 1073741824 1073741824 1073741824 virtual=69.02|recombinacao filhos=0 melhores=0 menor=462|sem corte penal k=74 tw=462 menor=462 it=4765088 virtual=69.02 real=60.80|
+recself.957.70 pais: 336 29 249 297 virtual=191.28|recombinacao filhos=1467 melhores=8 menor=27|sem corte penal k=74 tw=27 menor=27 it=8327264 virtual=433.95 real=381.94|
+rec.1001.131 pais: 373 412 249 373 virtual=217.11|recombinacao filhos=1430 melhores=16 menor=249|sem corte penal k=35 tw=249 menor=249 it=11988016 virtual=453.60 real=481.76|
+rec.1001.132 pais: 313 235 292 266 virtual=216.49|recombinacao filhos=1434 melhores=8 menor=235|sem corte penal k=35 tw=235 menor=235 it=10722800 virtual=453.60 real=476.06|
+rec.1001.133 pais: 297 193 181 346 virtual=214.88|recombinacao filhos=1443 melhores=0 menor=181|sem corte penal k=35 tw=181 menor=181 it=10705696 virtual=453.60 real=477.92|
+rec.1001.134 pais: 347 226 292 256 virtual=201.39|recombinacao filhos=1525 melhores=18 menor=214|sem corte penal k=35 tw=214 menor=214 it=7111392 virtual=453.60 real=484.95|

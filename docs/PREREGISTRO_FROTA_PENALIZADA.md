@@ -75,3 +75,26 @@ mesmas sementes. n1001, sementes 131-134: 0 em 4, menor atraso 181 a 249 (busca 
 **Segunda rodada, registrada antes de rodar (só n957, sem mexer em parâmetro):** recombinação nas sementes 67-74 e
 controle nas 63-70, idêntico mas com B = A (só recomeços e reparo). A recombinação entra como candidata se somar 3 ou
 mais cortes em 12. Se o controle cortar tanto quanto ela nas sementes comuns (63-70), o mérito é dos recomeços.
+
+### Resultado da recombinação (segunda rodada)
+
+Dados em `results/recombinacao_957.txt`. Recombinação na n957: **1 corte em 12** (mínimo exigido: 3). Controle sem troca
+de rotas: 0 em 8. Reprovada; fica desligada.
+
+### Resultado do placar final
+
+`results/placar_oficial.txt`: 24 execuções, todas aprovadas pelo verificador.
+
+| Instância | Antigo: rotas (71, 72, 73) | Novo: rotas | Recorde |
+|---|---|---|---|
+| n701 | 26, 26, 26 | 26, 25, 25 | 25 |
+| n895 | 22, 21, 21 | 22, 22, 22 | 21 |
+| n957 | 74, 74, 74 | 75, 75, 74 | 74 |
+| n1001 | 36, 36, 36 | 36, 36, 36 | 35 |
+| **Soma** | **472** | **474** | |
+
+**O novo não vence**: tem mais rotas na n895 (66 contra 64) e na n957 (224 contra 222). `FLEET_PEN` continua desligado.
+Na n1001, única empatada em rotas, a distância média do novo é 0,18% maior.
+
+Explicação provável, não testada: o braço novo reduz a paciência da fase antiga de 25% para 2% do tempo planejado, e é
+essa fase que corta a n895 e a n957.
