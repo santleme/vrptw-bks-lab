@@ -1,0 +1,8 @@
+XTW-n895 corr 63 sem corte penal k=20 tw=853 menor=821 it=331072 virtual=78.21 real=54.07 ;; viavel=True rotas=21 distancia=56122 motivo=ok
+XTW-n895 corr 65 sem corte penal k=21 tw=69 menor=69 it=3375488 virtual=405.97 real=294.13 ;; viavel=True rotas=22 distancia=53237 motivo=ok
+XTW-n895 corr 64 sem corte penal k=21 tw=182 menor=173 it=3409440 virtual=405.97 real=300.41 ;; viavel=True rotas=22 distancia=54213 motivo=ok
+XTW-n895 corr 66 sem corte penal k=21 tw=97 menor=86 it=3426608 virtual=405.97 real=305.13 ;; viavel=True rotas=22 distancia=54116 motivo=ok
+XTW-n957 corr 65 sem corte penal k=74 tw=8 menor=6 it=3676224 virtual=433.95 real=334.15 ;; viavel=True rotas=75 distancia=91188 motivo=ok
+XTW-n957 corr 63 sem corte penal k=74 tw=25 menor=17 it=3686608 virtual=433.94 real=339.36 ;; viavel=True rotas=75 distancia=90065 motivo=ok
+XTW-n957 corr 64 sem corte penal k=74 tw=35 menor=5 it=3677280 virtual=433.94 real=339.37 ;; viavel=True rotas=75 distancia=90153 motivo=ok
+XTW-n957 corr 66 sem corte penal k=74 tw=47 menor=2 it=3656288 virtual=433.95 real=342.44 ;; viavel=True rotas=75 distancia=91291 motivo=ok

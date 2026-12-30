@@ -37,3 +37,9 @@ uma rota (n701, semente 62). Fora do ajuste (n895, n957) não houve corte em 300
 
 n895 (1611 s) e n957 (1722 s), sementes 63 a 66, só a fase de frota. Pergunta: a busca corta alguma vez onde não foi
 ajustada? Com 2 ou mais cortes em 4 numa delas, há generalização; com 0 em 8, o ganho em rotas fica só na n701.
+
+### Resultado fora do ajuste
+
+`results/fora_oficial.txt`. **0 cortes em 7 tentativas da busca nova.** Na n895 semente 63 a rota já tinha sido cortada
+pela fase antiga do solver, antes da busca nova; não conta. Menor atraso: n957 com 2, 5, 6 e 17; n895 com 69, 86 e 173.
+Pelo critério registrado, a generalização do corte não foi demonstrada.

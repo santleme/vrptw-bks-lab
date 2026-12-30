@@ -190,6 +190,9 @@ static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 #ifndef PF_QUIT  // share of the time after which a target still far from feasible is dropped
 #define PF_QUIT 0.10
 #endif
+#ifndef PF_IMP  // extra price, in multiples of its lateness, of an arc that no route can use in time
+#define PF_IMP 0
+#endif
 #ifndef PF_GAIN
 #define PF_GAIN 1
 #endif
@@ -5278,6 +5281,14 @@ struct Solver {
     pIpos[r] = -1;
   }
 
+  // Extra lateness of an arc that is late even on the earliest possible departure (penalised search only)
+  int pImp = 0;
+  vector<int> pE;
+  inline int pX(int a, int c, int d) const {
+    if (!pImp) return 0;
+    const int ex = pE[a] + d - TW[c].l;
+    return ex > 0 ? pImp * ex : 0;
+  }
   void pRecomputeRoute(int r, bool reuseDn = false) {
     pTotCapV -= PR[r].capV;
     pTotTwV -= PR[r].twV;
@@ -5304,7 +5315,7 @@ struct Solver {
       int arr = PD[cur].DepF + d;
       int tw = arr > TN.l ? arr - TN.l : 0;
       int ef = arr < TN.e ? TN.e : (arr > TN.l ? TN.l : arr);
-      PD[nx].TWf = PD[cur].TWf + tw;
+      PD[nx].TWf = PD[cur].TWf + tw + pX(cur, nx, d);
       PD[nx].DepF = ef + TN.s;
       if (nx == tr) {
         PD[nx].nx = NONE;
@@ -5326,7 +5337,7 @@ struct Solver {
       const StaticNode& TP = TW[pv];
       int dep = PD[cur].Lb - (int)PD[pv].dn - TP.s;
       int tw = dep < TP.e ? TP.e - dep : 0;
-      PD[pv].TWb = PD[cur].TWb + tw;
+      PD[pv].TWb = PD[cur].TWb + tw + pX(pv, cur, (int)PD[pv].dn);
       PD[pv].Lb = dep > TP.l ? TP.l : (dep < TP.e ? TP.e : dep);
       cur = pv;
     }
@@ -5387,7 +5398,7 @@ struct Solver {
     cbOut = cb;
     const int arr2 = ec + TC.s + cb;
     const int tw2 = arr2 > PD[b].Lb ? arr2 - PD[b].Lb : 0;
-    return (A.TWf + PD[b].TWb + tw1 + tw2) - PR[r].twV;
+    return (A.TWf + PD[b].TWb + tw1 + tw2) - PR[r].twV + pX(a, c, ac) + pX(c, b, cb);
   }
 
   inline int pEvalInsertTWKnownCB(int a, int c, int ac, int cb) const {
@@ -5399,7 +5410,7 @@ struct Solver {
     const int ec = arr < TC.e ? TC.e : (arr > TC.l ? TC.l : arr);
     const int arr2 = ec + TC.s + cb;
     const int tw2 = arr2 > PD[b].Lb ? arr2 - PD[b].Lb : 0;
-    return (A.TWf + PD[b].TWb + tw1 + tw2) - PR[r].twV;
+    return (A.TWf + PD[b].TWb + tw1 + tw2) - PR[r].twV + pX(a, c, ac) + pX(c, b, cb);
   }
 
   inline int pEvalReplace1TW(int u, int v, int& d1Out, int& d2Out) const {
@@ -5458,13 +5469,13 @@ struct Solver {
   inline void pAdd(PPath& p, int v) const {
     const StaticNode& N = TW[v];
     const int d = pDist(p.at, v), arr = p.dep + d;
-    p.d += d, p.at = v;
+    p.d += d, p.tw += pX(p.at, v, d), p.at = v;
     if (arr > N.l) p.tw += arr - N.l, p.dep = N.l + N.s;
     else p.dep = std::max(arr, N.e) + N.s;
   }
   inline void pEnd(PPath& p, int b) const {
     const int d = pDist(p.at, b);
-    p.d += d, p.tw += PD[b].TWb + std::max(0, p.dep + d - PD[b].Lb);
+    p.d += d, p.tw += PD[b].TWb + std::max(0, p.dep + d - PD[b].Lb) + pX(p.at, b, d);
   }
 
   // Best penalised move around u over its granular neighbours; applies it when it improves
@@ -5651,6 +5662,19 @@ struct Solver {
     return true;
   }
 
+  // Lateness without the extra charge of the impossible arcs
+  int pRawLate() const {
+    int late = 0;
+    for (int r : pActiveR) {
+      int dep = e0;
+      for (int a = S(r), v; a != T(r); a = v) {
+        v = (int)PD[a].nx;
+        const int arr = dep + (int)PD[a].dn, l = TW[v].l;
+        late += std::max(0, arr - l), dep = std::max(std::min(arr, l), (int)TW[v].e) + TW[v].s;
+      }
+    }
+    return late;
+  }
   // Customers of late routes get dearer, all weights fade
   void pReprice() {
     for (int c = 1; c <= n; c++) pC[c] *= PF_DECAY;
@@ -5754,6 +5778,9 @@ struct Solver {
   // From the loaded complete solution, look for one with a route less. True: loaded and verified.
   bool penalisedFleet(double deadline, long long& itTotal) {
     pLog = false;
+    pE.assign(3 * n + 3, e0);
+    for (int c = 1; c <= n; c++) pE[c] = std::max(e0 + depotDist[c], (int)TW[c].e) + TW[c].s;
+    pImp = PF_IMP;
     pLoadFromSolver();
     pVer.assign(n + 1, 0), pTested.assign(n + 1, -1), pClock = 0;
     pSaved.assign(n + 1, 0), pPos.assign(3 * n + 3, 0), pInQ.assign(n + 1, 0);
@@ -5780,7 +5807,7 @@ struct Solver {
     double T = PF_T0 * avgE;
     const double start = elapsed(), span = std::max(1e-9, deadline - start);
     const int tw0 = pTotTwV;
-    int minTw = tw0;
+    int minTw = tw0, minRaw = pRawLate();
 #ifdef PF_REAL  // tuning runs: same real time for every variant
     const double wall0 = wall();
 #endif
@@ -5832,12 +5859,16 @@ struct Solver {
 #ifdef PF_LOG
       if (pTotTwV < minTw && pTotTwV <= 60) pLogLate("menor", it);
 #endif
-      minTw = std::min(minTw, pTotTwV);
+      if (pTotTwV < minTw) {
+        minTw = pTotTwV;
+        if (PF_IMP) minRaw = std::min(minRaw, pRawLate());
+        else minRaw = minTw;
+      }
     }
-    pLog = false;
+    pLog = false, pImp = 0;
     if (pTotTwV > 0 || pTotCapV > 0) {
       fprintf(stderr, "sem corte penal k=%d tw=%d menor=%d it=%lld virtual=%.2f real=%.2f\n",
-              (int)pActiveR.size(), pTotTwV, minTw, it, elapsed(), wall());
+              (int)pActiveR.size(), pRawLate(), minRaw, it, elapsed(), wall());
       return false;
     }
     maxRoutes = (int)pActiveR.size();
