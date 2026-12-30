@@ -512,6 +512,7 @@ struct Solver {
   bool capTight = false;
   bool capUltraTight = false;
   bool tightCapP2 = false;
+  bool allowDepotEnds = false;
   bool checkDepotEnds = false;
   uint32_t depotRecCtr = 0;
   uint32_t depHeadMask = 0, depTailMask = 0;
@@ -782,6 +783,7 @@ struct Solver {
     depotDist.assign(n + 1, 0);
     angBin.assign(n + 1, 0);
     nearDepotThresh = M.nearDepotThresh;
+    allowDepotEnds = M.allowDepotEnds;
     sumQ = 0;
     minQ = INT32_MAX;
     maxQ = 0;
@@ -4281,7 +4283,7 @@ struct Solver {
 #define DEPOT_STRIDE 8
 #endif
     const bool prevDep = checkDepotEnds;
-    checkDepotEnds = (!fleetMode && !activeR.empty() &&
+    checkDepotEnds = (allowDepotEnds && !fleetMode && !activeR.empty() &&
                       ((++depotRecCtr & (DEPOT_STRIDE - 1)) == 0));
     if (checkDepotEnds) {
       for (uint32_t bm = depHeadMask; bm; bm &= bm - 1) depHeadBin[__builtin_ctz(bm)].clear();
@@ -8866,6 +8868,7 @@ int main(int argc, char** argv) {
   };
 
   // ---- Phase 2 (Anytime Distance: complete cooling cycles with credit-based viable/bank/memetic policy) ----
+  M.allowDepotEnds = true;
   double avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
   double t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
   double tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
@@ -8879,6 +8882,7 @@ int main(int argc, char** argv) {
       justBanked = false;
       const double fSpan = std::max(1.0, 0.05 * limit);
       cur = soloRound(M, best, rng, it1, [&](Solver& s) {
+        s.allowDepotEnds = false;
         long long it = 0;
         s.runFleetReduction(elapsed() + fSpan, std::clamp(0.25 * fSpan, 0.5, 2.0),
                             std::clamp(0.6 * fSpan, 1.0, 4.0), lb, true, it, 0.8 * fSpan);
