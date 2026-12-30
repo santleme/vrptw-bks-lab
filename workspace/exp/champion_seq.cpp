@@ -8488,6 +8488,9 @@ struct Solver {
 #ifndef P2_TF
 #define P2_TF 4.0  // colder spends a third of the schedule where almost nothing is accepted
 #endif
+#ifndef FLEET_SEQ  // with FLEET_PEN: the usual fleet phase runs in full and the penalised search gets what is left
+#define FLEET_SEQ 0
+#endif
 #ifndef P1_SHARE
 #define P1_SHARE 0.52
 #endif
@@ -8587,13 +8590,13 @@ int main(int argc, char** argv) {
     long long it = 0;
     s.runFleetReduction(plan * P1_SHARE, std::clamp(0.055 * plan, 1.2, 3.3),
                         std::clamp(0.16 * plan, 2.5, 9.6), lb, true, it,
-                        (FLEET_PEN ? 0.02 : P1_PAT) * plan);
+                        (FLEET_PEN && !FLEET_SEQ ? 0.02 : P1_PAT) * plan);
     if (FLEET_PEN)
       {
 #ifdef PF_SEC
         s.penalisedFleet(elapsed() + PF_SEC, it);  // timing runs only
 #else
-        while (s.used > lb && (PF_SREX ? s.penalisedRecomb(0.42 * plan, it) : s.penalisedFleet(0.42 * plan, it))) {}
+        while (s.used > lb && elapsed() < 0.42 * plan && !g_stop && (PF_SREX ? s.penalisedRecomb(0.42 * plan, it) : s.penalisedFleet(0.42 * plan, it))) {}
 #endif
       }
     return it;

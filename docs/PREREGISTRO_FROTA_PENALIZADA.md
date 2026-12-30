@@ -98,3 +98,21 @@ Na n1001, única empatada em rotas, a distância média do novo é 0,18% maior.
 
 Explicação provável, não testada: o braço novo reduz a paciência da fase antiga de 25% para 2% do tempo planejado, e é
 essa fase que corta a n895 e a n957.
+
+## Sequência antigo -> novo (`FLEET_PEN=1`, `FLEET_SEQ=1`), registrada antes de rodar
+
+A fase de frota antiga roda inteira, como hoje. A busca penalizada só entra se ela terminar antes de 42% do tempo
+planejado e ainda houver rota acima do limite de capacidade. Nenhum peso mudou.
+
+Execução no Kaggle (T4 x2, só a CPU é usada), `research/kaggle_seq/`: n701, n895, n957 e n1001, sementes 71, 72 e 73,
+tempo oficial. O executável é o mesmo compilado aqui, estático. Dois processos por máquina, um por núcleo físico.
+
+**Critério:** passa se a soma das rotas não for maior que a do antigo em nenhuma instância, for menor em pelo menos uma,
+e a distância média nas instâncias empatadas em rotas não for mais de 0,3% pior, na média delas.
+
+**Contra quem:** as rotas se comparam com o placar já medido (`placar_oficial.txt`). A CPU do Kaggle é mais lenta e a
+distância depende do tempo real, então o antigo também roda lá, ao lado, e a distância se compara com ele. O relatório
+traz também a distância contra o placar local. Se o antigo do Kaggle não repetir as rotas do placar local, a comparação
+de rotas usa o par do Kaggle e isso fica dito.
+
+Passando ou não, a frota congela com este resultado (decisão do usuário).
