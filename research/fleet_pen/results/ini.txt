@@ -1,0 +1,8 @@
+XTW-n1001 ini 145 sem corte penal k=35 tw=301 menor=202 it=457088 virtual=100.92 real=94.77
+XTW-n1001 ini 142 sem corte penal k=35 tw=288 menor=249 it=491552 virtual=105.27 real=94.95
+XTW-n1001 ini 146 sem corte penal k=35 tw=107 menor=107 it=483376 virtual=104.53 real=95.58
+XTW-n1001 ini 148 sem corte penal k=35 tw=253 menor=250 it=471632 virtual=104.24 real=96.24
+XTW-n1001 ini 147 sem corte penal k=35 tw=168 menor=167 it=485168 virtual=107.16 real=97.37
+XTW-n1001 ini 144 sem corte penal k=35 tw=277 menor=273 it=487504 virtual=109.33 real=98.50
+XTW-n1001 ini 141 sem corte penal k=35 tw=291 menor=255 it=510800 virtual=113.33 real=99.39
+XTW-n1001 ini 143 sem corte penal k=35 tw=456 menor=334 it=511600 virtual=114.37 real=99.64

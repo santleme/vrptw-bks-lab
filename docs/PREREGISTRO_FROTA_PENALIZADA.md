@@ -15,3 +15,6 @@ Os parâmetros foram ajustados na n701 e, em parte, na n1001. Toda solução pas
 
 Se só a 3 falhar, reduz-se a fatia de tempo da busca (hoje até 42% do planejado) e repete-se com sementes novas.
 São só 2 sementes por instância: serve para decidir o padrão, não para afirmar uma taxa de corte.
+
+**Situação:** interrompido a pedido do usuário após cerca de 1 min, por ser longo demais. Nenhum resultado foi produzido.
+Ver `docs/AUDITORIA_FROTA.md`.

@@ -1,0 +1,16 @@
+XTW-n701 ambosOf 133 corte penal rotas=25 dist=61385 it=1568171 virtual=211.46 ;; viavel=True rotas=25 distancia=61385 motivo=ok
+XTW-n701 ambosOf 131 corte penal rotas=25 dist=61796 it=816733 virtual=129.65 ;; viavel=True rotas=25 distancia=61796 motivo=ok
+XTW-n701 ambosOf 136 corte penal rotas=25 dist=61352 it=433473 virtual=75.89 ;; viavel=True rotas=25 distancia=61352 motivo=ok
+XTW-n701 ambosOf 135 corte penal rotas=25 dist=61292 it=72483 virtual=31.75 ;; viavel=True rotas=25 distancia=61292 motivo=ok
+XTW-n701 ambosOf 132 corte penal rotas=25 dist=61662 it=288738 virtual=67.00 ;; viavel=True rotas=25 distancia=61662 motivo=ok
+XTW-n701 ambosOf 134 corte penal rotas=25 dist=61567 it=128498 virtual=38.99 ;; viavel=True rotas=25 distancia=61567 motivo=ok
+XTW-n701 ambosOf 137 corte penal rotas=25 dist=61200 it=519676 virtual=91.53 ;; viavel=True rotas=25 distancia=61200 motivo=ok
+XTW-n701 ambosOf 138 corte penal rotas=25 dist=61484 it=820578 virtual=117.18 ;; viavel=True rotas=25 distancia=61484 motivo=ok
+XTW-n701 atual 131  ;; viavel=True rotas=26 distancia=60959 motivo=ok
+XTW-n701 atual 132  ;; viavel=True rotas=26 distancia=60812 motivo=ok
+XTW-n701 atual 133  ;; viavel=True rotas=26 distancia=61155 motivo=ok
+XTW-n701 atual 137  ;; viavel=True rotas=26 distancia=61111 motivo=ok
+XTW-n701 atual 138  ;; viavel=True rotas=26 distancia=60893 motivo=ok
+XTW-n701 atual 136  ;; viavel=True rotas=26 distancia=61173 motivo=ok
+XTW-n701 atual 135  ;; viavel=True rotas=26 distancia=60797 motivo=ok
+XTW-n701 atual 134  ;; viavel=True rotas=26 distancia=60928 motivo=ok

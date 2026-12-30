@@ -1,0 +1,8 @@
+XTW-n701 ambos 120 corte penal rotas=25 dist=61399 it=108510 virtual=34.59
+XTW-n701 ambos 121 corte penal rotas=25 dist=61459 it=280966 virtual=55.61
+XTW-n701 ambos 124 sem corte penal k=25 tw=22 menor=22 it=586576 virtual=87.58 real=76.65
+XTW-n701 ambos 125 sem corte penal k=25 tw=31 menor=28 it=558544 virtual=85.49 real=78.13
+XTW-n701 ambos 123 sem corte penal k=25 tw=18 menor=15 it=600896 virtual=92.54 real=79.53
+XTW-n701 ambos 122 sem corte penal k=25 tw=47 menor=44 it=614288 virtual=100.51 real=83.17
+XTW-n701 ambos 119 sem corte penal k=25 tw=19 menor=19 it=589568 virtual=101.38 real=85.87
+XTW-n701 ambos 126 sem corte penal k=25 tw=1 menor=1 it=635552 virtual=105.12 real=86.31

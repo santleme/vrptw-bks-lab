@@ -1,0 +1,8 @@
+XTW-n1001 semini 142 sem corte penal k=35 tw=312 menor=253 it=552016 virtual=111.92 real=93.83
+XTW-n1001 semini 145 sem corte penal k=35 tw=176 menor=153 it=535984 virtual=109.59 real=93.96
+XTW-n1001 semini 146 sem corte penal k=35 tw=238 menor=210 it=563200 virtual=113.32 real=94.45
+XTW-n1001 semini 148 sem corte penal k=35 tw=209 menor=157 it=538976 virtual=111.65 real=95.05
+XTW-n1001 semini 147 sem corte penal k=35 tw=325 menor=317 it=548352 virtual=114.12 real=96.01
+XTW-n1001 semini 144 sem corte penal k=35 tw=225 menor=223 it=526352 virtual=113.60 real=97.62
+XTW-n1001 semini 141 sem corte penal k=35 tw=244 menor=181 it=550480 virtual=117.70 real=98.04
+XTW-n1001 semini 143 sem corte penal k=35 tw=404 menor=398 it=483280 virtual=111.25 real=99.02

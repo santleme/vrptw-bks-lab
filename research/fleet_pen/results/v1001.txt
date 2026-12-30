@@ -1,0 +1,8 @@
+XTW-n1001 ambosOf 133 sem corte penal k=35 tw=263 menor=247 it=3616800 virtual=453.60 real=426.48 ;; viavel=True rotas=36 distancia=81665 motivo=ok
+XTW-n1001 ambosOf 135 sem corte penal k=35 tw=25 menor=22 it=3650816 virtual=453.60 real=429.78 ;; viavel=True rotas=36 distancia=80934 motivo=ok
+XTW-n1001 ambosOf 137 sem corte penal k=35 tw=253 menor=214 it=3643936 virtual=453.60 real=430.00 ;; viavel=True rotas=36 distancia=81426 motivo=ok
+XTW-n1001 ambosOf 131 sem corte penal k=35 tw=219 menor=194 it=3582960 virtual=453.60 real=438.30 ;; viavel=True rotas=36 distancia=82687 motivo=ok
+XTW-n1001 ambosOf 138 sem corte penal k=35 tw=210 menor=206 it=3648560 virtual=453.60 real=443.71 ;; viavel=True rotas=36 distancia=82376 motivo=ok
+XTW-n1001 ambosOf 136 sem corte penal k=35 tw=128 menor=122 it=3568320 virtual=453.60 real=445.53 ;; viavel=True rotas=36 distancia=81629 motivo=ok
+XTW-n1001 ambosOf 132 sem corte penal k=35 tw=298 menor=171 it=3592384 virtual=453.60 real=470.16 ;; viavel=True rotas=36 distancia=81128 motivo=ok
+XTW-n1001 ambosOf 134 sem corte penal k=35 tw=213 menor=181 it=3821152 virtual=453.60 real=482.45 ;; viavel=True rotas=36 distancia=82459 motivo=ok

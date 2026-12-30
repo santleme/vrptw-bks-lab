@@ -1,0 +1,32 @@
+XTW-n701 ambos 115 corte penal rotas=25 dist=61533 it=164882 virtual=41.30
+XTW-n701 ambos 111 corte penal rotas=25 dist=61426 it=177210 virtual=42.95
+XTW-n701 ambos 117 corte penal rotas=25 dist=61578 it=423677 virtual=78.07
+XTW-n701 ambos 114 corte penal rotas=25 dist=61515 it=406285 virtual=81.72
+XTW-n701 ambos 112 sem corte penal k=25 tw=5 menor=1 it=565056 virtual=86.11 real=77.04
+XTW-n701 ambos 118 sem corte penal k=25 tw=1 menor=1 it=583504 virtual=89.46 real=78.54
+XTW-n701 ambos 116 sem corte penal k=25 tw=8 menor=4 it=574048 virtual=97.32 real=84.07
+XTW-n701 ambos 113 sem corte penal k=25 tw=21 menor=12 it=589744 virtual=101.06 real=84.91
+XTW-n701 preco 111 corte penal rotas=25 dist=61445 it=515964 virtual=80.21
+XTW-n701 preco 112 sem corte penal k=25 tw=10 menor=5 it=596592 virtual=89.58 real=76.94
+XTW-n701 preco 116 corte penal rotas=25 dist=61488 it=183537 virtual=54.36
+XTW-n701 preco 114 corte penal rotas=25 dist=61210 it=578557 virtual=100.67
+XTW-n701 preco 113 sem corte penal k=25 tw=46 menor=24 it=564480 virtual=98.28 real=86.77
+XTW-n701 preco 118 corte penal rotas=25 dist=61484 it=513632 virtual=81.77
+XTW-n701 preco 115 sem corte penal k=25 tw=19 menor=3 it=584368 virtual=87.44 real=76.54
+XTW-n701 ruin 112 corte penal rotas=25 dist=61210 it=355583 virtual=63.07
+XTW-n701 preco 117 sem corte penal k=25 tw=26 menor=23 it=570800 virtual=94.25 real=82.46
+XTW-n701 ruin 111 sem corte penal k=25 tw=91 menor=87 it=566544 virtual=85.78 real=76.99
+XTW-n701 ruin 114 corte penal rotas=25 dist=61261 it=274272 virtual=67.19
+XTW-n701 ruin 113 sem corte penal k=25 tw=14 menor=14 it=597808 virtual=101.94 real=85.71
+XTW-n701 ruin 118 corte penal rotas=25 dist=61369 it=307958 virtual=59.14
+XTW-n701 ruin 115 sem corte penal k=25 tw=115 menor=91 it=570192 virtual=85.88 real=77.00
+XTW-n701 ruin 117 sem corte penal k=25 tw=22 menor=14 it=636656 virtual=101.50 real=82.21
+XTW-n701 ruin 116 sem corte penal k=25 tw=91 menor=63 it=575184 virtual=97.44 real=84.09
+XTW-n701 base 111 sem corte penal k=25 tw=95 menor=86 it=592096 virtual=88.59 real=77.07
+XTW-n701 base 112 sem corte penal k=25 tw=110 menor=106 it=664352 virtual=97.04 real=76.90
+XTW-n701 base 115 sem corte penal k=25 tw=40 menor=30 it=688992 virtual=98.95 real=76.36
+XTW-n701 base 114 corte penal rotas=25 dist=60602 it=571456 virtual=99.88
+XTW-n701 base 113 sem corte penal k=25 tw=122 menor=102 it=671504 virtual=110.05 real=84.85
+XTW-n701 base 116 sem corte penal k=25 tw=104 menor=89 it=734192 virtual=114.93 real=84.16
+XTW-n701 base 118 sem corte penal k=25 tw=15 menor=6 it=746512 virtual=107.39 real=77.68
+XTW-n701 base 117 sem corte penal k=25 tw=100 menor=32 it=736048 virtual=112.43 real=81.52

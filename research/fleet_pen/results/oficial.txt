@@ -1,0 +1,8 @@
+XTW-n701 ambosOf 133 corte penal rotas=25 dist=61440 it=1740794 virtual=230.45
+XTW-n701 ambosOf 132 corte penal rotas=25 dist=61338 it=198479 virtual=57.07
+XTW-n701 ambosOf 138 corte penal rotas=25 dist=61503 it=540663 virtual=86.39
+XTW-n701 ambosOf 136 corte penal rotas=25 dist=61643 it=577614 virtual=91.75
+XTW-n701 ambosOf 137 corte penal rotas=25 dist=61420 it=293023 virtual=66.60
+XTW-n701 ambosOf 135 corte penal rotas=25 dist=61224 it=52068 virtual=29.51
+XTW-n701 ambosOf 134 corte penal rotas=25 dist=61460 it=279650 virtual=55.62
+XTW-n701 ambosOf 131 sem corte penal k=25 tw=67 menor=67 it=2529088 virtual=318.02 real=320.61
