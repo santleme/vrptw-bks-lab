@@ -187,6 +187,12 @@ static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 #ifndef PF_HEAD  // customers with fewer feasible predecessors than this also try every route start
 #define PF_HEAD 0
 #endif
+#ifndef DIST_BANK  // stuck distance search: alternate bank annealing with the reheats of Phase 3
+#define DIST_BANK 0
+#endif
+#ifndef BANK_MAX  // most customers left out
+#define BANK_MAX 10
+#endif
 #ifndef PF_QUIT  // share of the time after which a target still far from feasible is dropped
 #define PF_QUIT 0.20
 #endif
@@ -818,6 +824,55 @@ struct Solver {
       }
     }
     if (keepBest || used > bUsed || g_stop) restoreBest();
+    return it;
+  }
+
+  // Ruin and recreate that may leave customers out at a price, for a distance search that is stuck because
+  // almost no complete neighbour fits in the fleet. Routes stay feasible. The price of a customer grows while it
+  // stays out; the general level rises while anyone is out and falls while the solution is complete.
+  long long bankAnneal(double endT, double tHi, double tLo) {
+    absent.clear();
+    fleetMode = capTight = capUltraTight = false;
+    packW = 1, absW = nullptr, maxRoutes = used;
+    const double base = (double)total / std::max(1, n + used), start = elapsed(), span = std::max(1e-9, endT - start);
+    vector<float> w(n + 1, 0.f);
+    vector<int> bank;
+    double T = tHi, lam = 6.0 * base;
+    long long it = 0;
+    auto price = [&](const vector<int>& v) { double x = 0; for (int c : v) x += 1.0 + w[c]; return x; };
+    while (!g_stop) {
+      if ((it & 127) == 0) {
+        const double f = (elapsed() - start) / span;
+        if (f >= 1.0) break;
+        T = tHi * std::pow(tLo / tHi, f);
+      }
+      if (it % 2000 == 0) {
+        for (int c = 1; c <= n; c++) w[c] *= 0.98f;
+        for (int c : bank) w[c] += 0.2f;
+        lam = std::clamp(bank.empty() ? lam / 1.004 : lam * 1.002, base, 20.0 * base);
+      }
+      it++;
+      absent = bank;
+      begin();
+      if (rng.real() < 0.10) ruin(18.0, 7.0, rng.real() < 0.35);
+      else ruin(P.cbar, P.lmax, rng.real() < 0.30);
+      const double thr = -T * std::log(rng.real() + 1e-300), p0 = lam * price(bank);
+      const double lsMargin = thr + std::max(25.0, 1.5 * T);
+      recreate(false, BANK_MAX + 1, oTotal + (long long)(p0 + lsMargin) + 1);
+      if ((int)absent.size() <= BANK_MAX) {
+        const double p1 = lam * price(absent);
+        if (total + p1 < oTotal + p0 + lsMargin && (T < 35.0 || (it & 1) == 0)) leanLocalSearch(order, P.lsk);
+        if (total + p1 < oTotal + p0 + thr) {
+          commit();
+          bank = absent;
+          if (bank.empty() && (used < bUsed || (used == bUsed && total < bTotal))) saveBest(), maxRoutes = used;
+          continue;
+        }
+      }
+      rollback();
+    }
+    absent.clear();
+    restoreBest();
     return it;
   }
 
@@ -8634,6 +8689,7 @@ int main(int argc, char** argv) {
   };
 
   // ---- Phase 2 ----
+  const Sol fleet = best;
   const double avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
   const double t0 = std::clamp(1.75 * avgEdge, 55.0, 95.0);
   if (!g_stop) anneal(t0, std::max(0.1, plan - elapsed()));
@@ -8641,7 +8697,16 @@ int main(int argc, char** argv) {
   if (!g_stop) printSol(M, best);
 
   // ---- Phase 3 ----
+  const bool stuck = DIST_BANK && best.r.size() == fleet.r.size() && best.cost > 0.999 * fleet.cost;
   while (!g_stop) {
+    if (stuck) {
+      cur = soloRound(M, best, rng, it2, [&](Solver& s) {
+        return s.bankAnneal(elapsed() + 0.15 * limit, 1.2 * avgEdge, 0.07 * avgEdge);
+      });
+      if (cur.betterThan(best)) best = cur;
+      report("banco");
+      if (g_stop) break;
+    }
     anneal(REHEAT_T * t0, std::max(0.5, REHEAT_LEN * limit));
     report("reaquece");
   }
