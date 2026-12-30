@@ -51,3 +51,15 @@ Pelo critério registrado, a generalização do corte não foi demonstrada.
 - `PF_QUIT` abandonava tentativas viáveis da n957 em orçamento curto (1 de 8). Passou de 10% do tempo e 35% do atraso
   inicial para 20% e 50%: nenhum abandono em 16 na n957; na n701, 4 de 4 cortes, com 45 a 57 s virtuais gastos depois
   do corte, em vez de 226 a 286. As versões anteriores no tempo oficial não foram afetadas.
+
+## Placar final antigo contra novo (registrado antes de rodar)
+
+Decisão do usuário: frota congelada em 31/12/2026 às 20h com o vencedor medido; até lá, nenhum ajuste fino.
+Código do commit `4370751`, tempo oficial, execução completa, sementes 71, 72 e 73 (nunca usadas), n701, n957, n895 e
+n1001: 24 execuções, 6 por vez, uma por núcleo físico, braços intercalados. Toda solução passa pelo verificador.
+
+Comparação lexicográfica por instância: soma das rotas nas 3 sementes e, no empate, distância média.
+**O novo vence** se a soma de rotas não for maior em nenhuma instância, for menor em pelo menos uma, e a distância média
+nas instâncias empatadas em rotas não for mais de 0,3% pior na média delas. Diferença de distância com 3 sementes é
+descritiva; não se declara ganho ou perda de distância em uma instância isolada.
+A distância de soluções com número diferente de rotas não se compara.
