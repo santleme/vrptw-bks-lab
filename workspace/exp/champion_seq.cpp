@@ -187,6 +187,9 @@ static constexpr double P1_TEMP = 0.3;     // acceptance temperature
 #ifndef PF_HEAD  // customers with fewer feasible predecessors than this also try every route start
 #define PF_HEAD 0
 #endif
+#ifndef PF_QUIT  // share of the time after which a target still far from feasible is dropped
+#define PF_QUIT 0.10
+#endif
 #ifndef PF_GAIN
 #define PF_GAIN 1
 #endif
@@ -5776,7 +5779,8 @@ struct Solver {
     for (int r : pActiveR) D0 += pRouteDist(r);
     double T = PF_T0 * avgE;
     const double start = elapsed(), span = std::max(1e-9, deadline - start);
-    int minTw = pTotTwV;
+    const int tw0 = pTotTwV;
+    int minTw = tw0;
 #ifdef PF_REAL  // tuning runs: same real time for every variant
     const double wall0 = wall();
 #endif
@@ -5788,6 +5792,8 @@ struct Solver {
         const double t = elapsed(), g = (t - start) / span * PF_CYC, f = g - std::floor(g);
 #endif
         if (g_stop || t >= deadline) break;
+        // A reachable target loses most of its lateness early; otherwise leave the time to Phase 2
+        if (t - start > PF_QUIT * span && minTw > 0.35 * tw0 && minTw > 5 * avgE) break;
         T = PF_T0 * avgE * std::pow(PF_T1 / PF_T0, f);
         wT = PF_W0 * std::pow(PF_W1 / PF_W0, f);
 #ifdef PF_LOG

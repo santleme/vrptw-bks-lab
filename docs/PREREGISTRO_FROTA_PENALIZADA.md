@@ -18,3 +18,11 @@ São só 2 sementes por instância: serve para decidir o padrão, não para afir
 
 **Situação:** interrompido a pedido do usuário após cerca de 1 min, por ser longo demais. Nenhum resultado foi produzido.
 Ver `docs/AUDITORIA_FROTA.md`.
+
+## Versão curta (registrada antes de rodar)
+
+Pedido do usuário: motor antigo contra novo até o fim, em n701, n1001, n895 e n957 (as duas últimas fora do ajuste).
+Limite de 300 s por execução em vez do oficial, sementes 61 e 62, 8 processos por vez. O braço novo já inclui a
+desistência antecipada (`PF_QUIT`). Relata rotas finais, distância final e tempo que sobrou para a distância.
+Mesmos critérios 2 e 3 acima. O critério 1 não se aplica: com 300 s a fase de frota tem 24% do tempo oficial da n701.
+Um resultado bom aqui não liga o padrão sozinho; pede confirmação no tempo oficial.
