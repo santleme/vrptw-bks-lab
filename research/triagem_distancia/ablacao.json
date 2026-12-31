@@ -1,0 +1,355 @@
+{
+  "manifesto": {
+    "preregistro": "9a2dc83dddbf8a34c2ad0e63a61956d429e22af0",
+    "revisao": "45f13b54a5071c2a42cdce240e03acd180a53436",
+    "opcoes": {
+      "completo": [],
+      "sem_memetico": [
+        "-DMEM_STACK=0"
+      ],
+      "sem_escala": [
+        "-DT_SCALE=0"
+      ],
+      "sem_banco": [
+        "-DDIST_BANK=0"
+      ]
+    },
+    "gcc": "13.3.0",
+    "flags": [
+      "-O3",
+      "-march=x86-64-v3",
+      "-std=c++17"
+    ],
+    "limite": 60,
+    "cpus": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14
+    ],
+    "instancias": {
+      "837": "a31abda48d211a58c360654c0c7d4699e4eb172405bd96d137bb7669ccee7c46",
+      "895": "3d431a69160fe5fa460da180bc120a8056a5c3b842c7ecca528caf86a649ecb0",
+      "1001": "c80041fa58051f7d0a23170ada2785f871e35b29a4501daa083973b4868ee75a"
+    },
+    "sementes": [
+      77,
+      78
+    ]
+  },
+  "pares": [
+    {
+      "n": 837,
+      "semente": 77,
+      "cpu": 0,
+      "ordem": [
+        "completo",
+        "sem_memetico",
+        "sem_escala",
+        "sem_banco"
+      ],
+      "completo": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 85143,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.662,
+        "sha256": "d3a3e04c297a7d29310fd0306818ba6a59c213b92f0b385358f75e27c50aeb51"
+      },
+      "sem_memetico": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 85143,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.701,
+        "sha256": "d3a3e04c297a7d29310fd0306818ba6a59c213b92f0b385358f75e27c50aeb51"
+      },
+      "sem_escala": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 85005,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.697,
+        "sha256": "db28f924b42751a48a335de2449d5fd352d430807cca0148b7084d42929565ce"
+      },
+      "sem_banco": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 85065,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.658,
+        "sha256": "44595c640de700140b4c00c2c27e5dc82c17985c428566fd2bcc158745dc6876"
+      }
+    },
+    {
+      "n": 837,
+      "semente": 78,
+      "cpu": 2,
+      "ordem": [
+        "sem_memetico",
+        "sem_escala",
+        "sem_banco",
+        "completo"
+      ],
+      "sem_memetico": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 85033,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.66,
+        "sha256": "87fdda680a5682f23ac55c7910dbaa7cda46d91f6c1866d111ec0b9eb0687f86"
+      },
+      "sem_escala": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 84988,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.704,
+        "sha256": "749b9f0f63f1960b32ef637b3062bebfee9cd149c29bb148357442e747e7185d"
+      },
+      "sem_banco": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 84689,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.694,
+        "sha256": "eba2564c69460f1d0961bb6464f9b0cd4df43e1f3fec12022e437d8fb496acfc"
+      },
+      "completo": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 84758,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.658,
+        "sha256": "9b86fc4247261ddd70f1482d095ebd32f10050e824d89ba83ba88856b960da9d"
+      }
+    },
+    {
+      "n": 895,
+      "semente": 77,
+      "cpu": 4,
+      "ordem": [
+        "sem_escala",
+        "sem_banco",
+        "completo",
+        "sem_memetico"
+      ],
+      "sem_escala": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 51462,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.658,
+        "sha256": "ca59b9f34573bf948c0b74de2825a61bc2170bf5ff9c1a3714e01b99f7bc9c08"
+      },
+      "sem_banco": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 52454,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.702,
+        "sha256": "81046123775cb9859e2315103cb60c9c398cf795ab7e9807899dd37d472e0c33"
+      },
+      "completo": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 51400,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.695,
+        "sha256": "e29138ad9ce5a6e4f084ca632034dc5e868b48f165a804ea86a28034ecd75a7c"
+      },
+      "sem_memetico": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 51400,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.656,
+        "sha256": "e29138ad9ce5a6e4f084ca632034dc5e868b48f165a804ea86a28034ecd75a7c"
+      }
+    },
+    {
+      "n": 895,
+      "semente": 78,
+      "cpu": 6,
+      "ordem": [
+        "sem_banco",
+        "completo",
+        "sem_memetico",
+        "sem_escala"
+      ],
+      "sem_banco": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 52565,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.706,
+        "sha256": "b779abfd7d6d0c2d27e40a9dba162c10c77cfd5d7f001ccfdedd60a497852252"
+      },
+      "completo": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 51427,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.704,
+        "sha256": "7ad5a04ebcadcfd1c6d489b255bc9bbdb1eb201fce39eb15fd2a08d024ce4b41"
+      },
+      "sem_memetico": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 51427,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.696,
+        "sha256": "7ad5a04ebcadcfd1c6d489b255bc9bbdb1eb201fce39eb15fd2a08d024ce4b41"
+      },
+      "sem_escala": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 51917,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.656,
+        "sha256": "019cecfbef7c767f5139f6ba413ca1e5980abc7dd88b647580d1d6cb1441c2aa"
+      }
+    },
+    {
+      "n": 1001,
+      "semente": 77,
+      "cpu": 8,
+      "ordem": [
+        "completo",
+        "sem_memetico",
+        "sem_escala",
+        "sem_banco"
+      ],
+      "completo": {
+        "viavel": true,
+        "rotas": 36,
+        "distancia": 80103,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.706,
+        "sha256": "6bc72816f4652a84a861999683bd6aad3077c0dc555e4987a4e2edc185788913"
+      },
+      "sem_memetico": {
+        "viavel": true,
+        "rotas": 36,
+        "distancia": 80103,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.7,
+        "sha256": "6bc72816f4652a84a861999683bd6aad3077c0dc555e4987a4e2edc185788913"
+      },
+      "sem_escala": {
+        "viavel": true,
+        "rotas": 36,
+        "distancia": 80199,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.697,
+        "sha256": "f7e0d5d7b42867e947d506457a7828a877215965e3ddca7ef9e77e9bd59e998a"
+      },
+      "sem_banco": {
+        "viavel": true,
+        "rotas": 36,
+        "distancia": 80588,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.659,
+        "sha256": "b4bc81f1b57cb17d5885ce5f51733d52d58a66f0671c4005ce6535c361f03910"
+      }
+    },
+    {
+      "n": 1001,
+      "semente": 78,
+      "cpu": 10,
+      "ordem": [
+        "sem_memetico",
+        "sem_escala",
+        "sem_banco",
+        "completo"
+      ],
+      "sem_memetico": {
+        "viavel": true,
+        "rotas": 37,
+        "distancia": 79567,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.701,
+        "sha256": "81aee14d3ddc79ead7d3d75d708e7af1696cf251aa8a442c9cab55ac635a022e"
+      },
+      "sem_escala": {
+        "viavel": true,
+        "rotas": 37,
+        "distancia": 80179,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.704,
+        "sha256": "255d2ea269114c619c11af6b7d7fde6abd74a812e4ca341ab5ffcccf37f877e9"
+      },
+      "sem_banco": {
+        "viavel": true,
+        "rotas": 37,
+        "distancia": 79601,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.696,
+        "sha256": "bad8f70e1423913c31059af14c3a87308ca9148dcd3440d02727b8627df4ef94"
+      },
+      "completo": {
+        "viavel": true,
+        "rotas": 37,
+        "distancia": 79567,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.658,
+        "sha256": "81aee14d3ddc79ead7d3d75d708e7af1696cf251aa8a442c9cab55ac635a022e"
+      }
+    }
+  ],
+  "comparacoes": {
+    "sem_memetico": {
+      "todas_validas": true,
+      "menos_rotas": 0,
+      "mais_rotas": 0,
+      "saldo_rotas": 0,
+      "distancia_media_empatados_pct": 0.05407552482754966,
+      "passa": false
+    },
+    "sem_escala": {
+      "todas_validas": true,
+      "menos_rotas": 0,
+      "mais_rotas": 0,
+      "saldo_rotas": 0,
+      "distancia_media_empatados_pct": 0.3452864673105534,
+      "passa": false
+    },
+    "sem_banco": {
+      "todas_validas": true,
+      "menos_rotas": 0,
+      "mais_rotas": 0,
+      "saldo_rotas": 0,
+      "distancia_media_empatados_pct": 0.7897686601244495,
+      "passa": false
+    }
+  },
+  "selecionado": "completo"
+}

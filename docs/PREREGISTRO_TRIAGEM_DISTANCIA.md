@@ -21,3 +21,17 @@ Para a média, calcular a variação percentual de distância em cada par empata
 e depois a média aritmética dessas variações. Uma execução inválida ou com
 erro invalida a triagem. Os 60 s servem para decidir se o candidato merece
 ablação e confirmação sob o tempo oficial de 1,8 s por cliente.
+
+## Resultado da triagem
+
+As 30 execuções foram válidas. Na n1001, semente 74, o candidato usou 36
+rotas e o controle usou 37. Os demais pares empataram em rotas. Nesses 14
+pares, a distância caiu 0,276% em média, com a maior redução na n895
+(média de 1,460% nas três sementes). A triagem passou.
+
+O [placar por par](../research/triagem_distancia/summary.json) registra os
+resultados, revisões, hashes dos arquivos e tempos medidos.
+
+```sh
+python3 research/triagem_distancia.py --data data/xtw --out medicoes-triagem
+```

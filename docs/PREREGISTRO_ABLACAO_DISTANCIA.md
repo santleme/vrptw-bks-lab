@@ -17,3 +17,25 @@ Se mais de uma variante passar, escolher individualmente a que mais reduz
 a soma das rotas, depois a com menor variação média de distância nos empates.
 Esta rodada mede o efeito de cada retirada dentro do pacote. A promoção
 exige confirmação pareada contra a main com tempo oficial.
+
+## Resultado da ablação
+
+As 24 execuções foram válidas. Todos os braços empataram em frota nos seis
+blocos. As mudanças médias em distância em relação ao pacote completo foram:
+
+| Variante | Distância |
+|---|---:|
+| Sem estágio memético | +0,054% |
+| Sem escala de temperatura | +0,345% |
+| Sem banco, com estágio memético inativo | +0,790% |
+
+Nenhuma variante passou. O pacote completo de `45f13b5` segue como candidato
+para a confirmação oficial contra a main. A diferença de 0,054% sem estágio
+memético é pequena nesta amostra.
+
+[Placar por bloco](../research/triagem_distancia/ablacao.json) ·
+[soluções verificadas](../research/triagem_distancia/solucoes_ablacao)
+
+```sh
+python3 research/triagem_distancia.py --ablacao --data data/xtw --out medicoes-ablacao
+```
