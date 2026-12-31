@@ -341,6 +341,40 @@ struct ElitePool {
 #define TELX(id, call) call
 #endif
 
+// Piloto da fase de frota (research/fleet_diag/pilot_run.py). Sem -DFLEET_ONLY -DFLEET_ARM=x nada disto existe.
+// 0 CONTROLE: insiste | 1 F3: perturba a T constante | 2 CICLO: perturba resfriando | 3 RECOMECO: nova construção
+#if defined(FLEET_ONLY) && defined(FLEET_ARM)
+#define PILOT(...) __VA_ARGS__
+#ifndef FLEET_A0
+#define FLEET_A0 300
+#endif
+struct FleetPilot {
+  double a = FLEET_A0;     // paciência, em iterações da busca de frota por cliente
+  long long longest = 0;   // maior espera, em iterações, que terminou em corte
+  long long cutIt = 0;     // iteração do último corte nesta chamada
+  long long sliceIts = 0;  // duração da perturbação (annealSlice)
+  int k = 0, bestK = 0;    // rotas nesta chamada e no incumbente global
+  bool stalled = false;    // a chamada terminou por travamento
+  void start(int used) { k = used, cutIt = 0, stalled = false; }
+  void cut(int used, long long it, const char* where) {
+    if (used >= k) return;
+    k = used;
+    const long long wait = it - cutIt;
+    longest = std::max(longest, wait), cutIt = it;
+    const bool global = used < bestK;
+    if (global) bestK = used, a = FLEET_A0;
+    fprintf(stderr, "corte v=%.3f k=%d espera=%lld global=%d em=%s\n", g_vns * 1e-9, used, wait, global, where);
+  }
+  bool stall(long long it, int n) {
+    stalled = FLEET_ARM != 0 && it - cutIt >= std::max((long long)(a * n), 2 * longest);
+    if (stalled) fprintf(stderr, "travou v=%.3f k=%d espera=%lld a=%g maior=%lld\n", g_vns * 1e-9, k, it - cutIt, a, longest);
+    return stalled;
+  }
+} g_pilot;
+#else
+#define PILOT(...)
+#endif
+
 struct Solver {
   int n = 0, Q = 0, H = 0, K = 0, Kd = 0;
   int e0 = 0;
@@ -713,9 +747,15 @@ struct Solver {
     const double start = elapsed(), span = std::max(1e-9, endT - start), ratio = tLo / tHi;
     double T = tHi;
     long long it = 0;
+    PILOT(const int startK = used; (void)span;)
     while (!g_stop) {
+      PILOT(if (it >= g_pilot.sliceIts || used < startK) break;)
       if ((it & 127) == 0) {
+#if defined(FLEET_ONLY) && defined(FLEET_ARM)
+        const double f = elapsed() >= endT ? 1.0 : (double)it / g_pilot.sliceIts;
+#else
         const double f = (elapsed() - start) / span;
+#endif
         if (f >= 1.0) break;
         T = tHi * std::pow(ratio, f);
       }
@@ -7354,6 +7394,7 @@ struct Solver {
       if (absent.empty()) {
         saveBest();
         DIAG(tel.cut(*this);)
+        PILOT(g_pilot.cut(bUsed, it, "frota");)
         lastDrop = elapsed();
         lastRouteCut = lastDrop;
         lastProgress = lastDrop;
@@ -7364,6 +7405,7 @@ struct Solver {
         if ((startUsed - bUsed) % 10 == 0 && bUsed > lb) {
           fullVND(12, 0.15);
           if (used < bUsed || (used == bUsed && total < bTotal)) saveBest();
+          PILOT(g_pilot.cut(bUsed, it, "vnd");)
           if (bUsed <= lb) break;
         }
         dropRoute(false);
@@ -7378,6 +7420,7 @@ struct Solver {
       if ((it & 63) == 0) {
         double t = elapsed();
         if (t >= deadline) break;
+        PILOT(if (g_pilot.stall(it, n)) break;)
 #ifdef FLEET_DIAG
         if (tel.fork4(*this)) {  // só no processo-ramo; o pai espera e termina
           const bool swapTarget = tel.branch & 1, perturb = tel.branch & 2;  // A 00, B 10, C 01, D 11
@@ -7433,6 +7476,7 @@ struct Solver {
           fleetMode = true;
           absW = &absCnt;
 
+          PILOT(g_pilot.cut(bUsed, it, "compressao");)
           if (bUsed < routesBefore) {
             lastRouteCut = elapsed();
             polishesAtCurrentK = 0;
@@ -7874,6 +7918,60 @@ int main(int argc, char** argv) {
   };
   report("inicio");
 
+#if defined(FLEET_ONLY) && defined(FLEET_ARM)
+  // `cur` é a solução completa passada adiante; `best`, o incumbente, só muda para melhor.
+  const double B = 0.25 * limit;
+  double vFleet = 0, vPert = 0;
+  int stalls = 0, perts = 0, restarts = 0;
+  auto V = [] { return g_vns * 1e-9; };
+  auto log = [&](const char* tag, const Sol& c) {
+    fprintf(stderr, "%s v=%.3f atual=%d/%lld melhor=%d/%lld it=%lld+%lld\n", tag, V(), (int)c.r.size(), c.cost,
+            (int)best.r.size(), best.cost, it1, it2);
+  };
+  g_pilot.bestK = (int)best.r.size();
+  Sol cur = best;
+  while (!g_stop && (int)best.r.size() > lb && elapsed() < B) {
+    cur = soloRound(M, cur, rng, it1, [&](Solver& s) {
+      if (restarts) {
+        s.init();
+        s.buildInitial();
+        fprintf(stderr, "construcao v=%.3f k=%d dist=%lld\n", V(), s.used, s.total);
+      }
+      long long it = 0;
+      const double v = V();
+      g_pilot.start(s.bUsed);
+      s.runFleetReduction(B, std::clamp(0.055 * plan, 1.2, 3.3), std::clamp(0.16 * plan, 2.5, 9.6), lb, true, it,
+                          1e18);
+      vFleet += V() - v;
+      return it;
+    });
+    if (cur.betterThan(best)) best = cur;
+    if (!g_pilot.stalled) break;  // orçamento, K = lb ou parada
+    stalls++;
+    log("frota_fim", cur);
+    g_pilot.a *= 2;
+    if (FLEET_ARM == 3) {
+      restarts++;
+      continue;
+    }
+    perts++;
+    const double tq = 0.25 * std::clamp(1.75 * best.cost / (M.n + (int)best.r.size()), 55.0, 95.0);  // 0,25*T0
+    g_pilot.sliceIts = 1600LL * M.n;
+    cur = soloRound(M, cur, rng, it2, [&](Solver& s) {
+      const double v = V();
+      g_pilot.start(s.used);
+      const long long it = s.annealSlice(B, tq, FLEET_ARM == 2 ? std::min((double)P2_TF, tq) : tq, false);
+      vPert += V() - v;
+      g_pilot.cut(s.used, 0, "perturbacao");  // espera 0: não é iteração da busca de frota
+      return it;
+    });
+    if (cur.betterThan(best)) best = cur;
+    log("pert_fim", cur);
+  }
+  fprintf(stderr, "piloto braco=%d B=%.3f v=%.3f travamentos=%d perturbacoes=%d recomecos=%d frac_frota=%.4f "
+          "frac_pert=%.4f lb=%d parada=%d\n", FLEET_ARM, B, V(), stalls, perts, restarts, vFleet / V(), vPert / V(),
+          lb, (int)g_stop);
+#else
   // ---- Phase 1 ----
   Sol cur = soloRound(M, best, rng, it1, [&](Solver& s) {
     long long it = 0;
@@ -7882,6 +7980,7 @@ int main(int argc, char** argv) {
     return it;
   });
   if (cur.betterThan(best)) best = cur;
+#endif
   report("frota");
   if (!g_stop) printSol(M, best);
 #ifdef FLEET_ONLY  // experiments on Phase 1
