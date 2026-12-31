@@ -6141,14 +6141,19 @@ struct Solver {
     for (int c = 1; c <= n; c++) PD[c].rt = -1, pC[c] = 0;
     for (size_t i = 0; i < pActiveR.size(); i++) pSetRoute(pActiveR[i], R[i]);
   }
-  void pSearchQueue(double wT, double wC) {
+  int pSearchQueue(double wT, double wC) {
+    int pCalls = 0;
     for (size_t h = 0; h < pQueue.size() && h < 400; h++) {
       const int u = pQueue[h];
       pInQ[u] = 0;
-      for (int g = 0; g < 8 && pImprove(u, wT, wC); g++) {}
+      for (int g = 0; g < 8; g++) {
+        pCalls++;
+        if (!pImprove(u, wT, wC)) break;
+      }
     }
     for (int u : pQueue) pInQ[u] = 0;
     pQueue.clear();
+    return pCalls;
   }
   // Annealing from the loaded state until endT or maxIt steps; best = least late state seen. True: feasible.
   bool pAnneal(double endT, long long maxIt, double Ta, double Tb, double wa, double wb, double wC, PSol& best,
@@ -6164,12 +6169,12 @@ struct Solver {
         if (g_stop || f >= 1.0) return false;
         T = Ta * std::pow(Tb / Ta, f), wT = wa * std::pow(wb / wa, f);
       }
-      tick(OP_PSTEP);
+      tick(OP_PSTEP, 4);
       const int cap0 = pTotCapV;
       for (int k = 0; k < pUndoLen; k++) pSaved[pUndo[k].r] = 0;
       pUndoLen = 0;
       pKick(wT, wC);
-      pSearchQueue(wT, wC);
+      tick(OP_PSTEP, pSearchQueue(wT, wC));
       long long D1 = D0;
       double dLate = 0;
       for (int k = 0; k < pUndoLen; k++) {
@@ -8876,39 +8881,12 @@ int main(int argc, char** argv) {
 
   // ---- Phase 2 (Anytime Distance: complete cooling cycles with credit-based viable/bank/memetic policy) ----
   M.allowDepotEnds = true;
-  double avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
-  double t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
-  double tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
-  long long lastFleetTryCost = best.cost;
-  bool fleetRetryDone = false, justBanked = false;
+  const double avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
+  const double t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
+  const double tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
   int bankCooldown = 0, memCooldown = 0;
   bool lastViableStalled = false;
   for (int cycle = 0; !g_stop; cycle++) {
-    if (!fleetRetryDone && justBanked && (int)best.r.size() > lb && best.cost <= (long long)(0.96 * lastFleetTryCost)) {
-      fleetRetryDone = true;
-      justBanked = false;
-      const double fSpan = std::max(1.0, 0.05 * limit);
-      cur = soloRound(M, best, rng, it1, [&](Solver& s) {
-        s.allowDepotEnds = false;
-        long long it = 0;
-        s.runFleetReduction(elapsed() + fSpan, std::clamp(0.25 * fSpan, 0.5, 2.0),
-                            std::clamp(0.6 * fSpan, 1.0, 4.0), lb, true, it, 0.8 * fSpan);
-        return it;
-      });
-      if (cur.r.size() < best.r.size()) {
-        best = cur;
-        lastFleetTryCost = best.cost;
-        avgEdge = (double)best.cost / std::max(1, M.n + (int)best.r.size());
-        t0 = T_SCALE ? std::max(55.0, 1.75 * avgEdge) : std::clamp(1.75 * avgEdge, 55.0, 95.0);
-        tfTarget = T_SCALE ? 0.08 * avgEdge : (double)P2_TF;
-        bankCooldown = memCooldown = 0;
-        lastViableStalled = false;
-        report("frota2");
-        if (!g_stop) printSol(M, best);
-      }
-      if (g_stop) break;
-    }
-    justBanked = false;
     const double span = (cycle == 0 && M.n >= 2000)
                             ? std::min(0.20 * limit, std::max(0.08 * limit, 0.39 * limit - elapsed()))
                             : std::max(0.5, (M.n >= 2000 ? 0.10 : std::min(0.16, 0.08 + 0.04 * cycle)) * limit);
@@ -8923,7 +8901,6 @@ int main(int argc, char** argv) {
         best = cur;
         bankCooldown = 0;
         lastViableStalled = false;
-        justBanked = true;
       } else {
         bankCooldown = 3;
       }
