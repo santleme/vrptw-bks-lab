@@ -1,0 +1,154 @@
+[
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 0,
+    "instance": "XLTW-Test-n8028",
+    "tag": "1f34fc34",
+    "pair_id": "n8028_11",
+    "seed": 11,
+    "time": 60.0,
+    "args": [
+      "0"
+    ],
+    "wall": 80.18,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1165736,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 1,
+    "instance": "XLTW-Test-n8028",
+    "tag": "1f34fc34",
+    "pair_id": "n8028_11",
+    "seed": 11,
+    "time": 60.0,
+    "args": [
+      "1"
+    ],
+    "wall": 80.2,
+    "code": 0,
+    "feasible": true,
+    "routes": 803,
+    "distance": 1174589,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 4,
+    "idx": 2,
+    "instance": "XLTW-Test-n8028",
+    "tag": "1f34fc34",
+    "pair_id": "n8028_12",
+    "seed": 12,
+    "time": 60.0,
+    "args": [
+      "0"
+    ],
+    "wall": 80.42,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1154374,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 4,
+    "idx": 3,
+    "instance": "XLTW-Test-n8028",
+    "tag": "1f34fc34",
+    "pair_id": "n8028_12",
+    "seed": 12,
+    "time": 60.0,
+    "args": [
+      "1"
+    ],
+    "wall": 80.43,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1151096,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 4,
+    "instance": "XLTW-Test-n8028",
+    "tag": "1f34fc34",
+    "pair_id": "n8028_13",
+    "seed": 13,
+    "time": 60.0,
+    "args": [
+      "0"
+    ],
+    "wall": 59.91,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1182952,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 5,
+    "instance": "XLTW-Test-n8028",
+    "tag": "1f34fc34",
+    "pair_id": "n8028_13",
+    "seed": 13,
+    "time": 60.0,
+    "args": [
+      "1"
+    ],
+    "wall": 59.91,
+    "code": 0,
+    "feasible": true,
+    "routes": 803,
+    "distance": 1186487,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 4,
+    "idx": 6,
+    "instance": "XLTW-Test-n8028",
+    "tag": "1f34fc34",
+    "pair_id": "n8028_14",
+    "seed": 14,
+    "time": 60.0,
+    "args": [
+      "0"
+    ],
+    "wall": 59.9,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1185273,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 4,
+    "idx": 7,
+    "instance": "XLTW-Test-n8028",
+    "tag": "1f34fc34",
+    "pair_id": "n8028_14",
+    "seed": 14,
+    "time": 60.0,
+    "args": [
+      "1"
+    ],
+    "wall": 59.91,
+    "code": 0,
+    "feasible": true,
+    "routes": 803,
+    "distance": 1182476,
+    "reason": "ok"
+  }
+]

@@ -1,0 +1,36 @@
+[
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 0,
+    "instance": "XLTW-Test-n1048",
+    "tag": null,
+    "pair_id": 0,
+    "seed": 1,
+    "time": 10.0,
+    "args": [],
+    "wall": 10.02,
+    "code": 0,
+    "feasible": true,
+    "routes": 8,
+    "distance": 53235,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 4,
+    "idx": 1,
+    "instance": "XLTW-Test-n2074",
+    "tag": null,
+    "pair_id": 1,
+    "seed": 1,
+    "time": 10.0,
+    "args": [],
+    "wall": 10.02,
+    "code": 0,
+    "feasible": true,
+    "routes": 54,
+    "distance": 138577,
+    "reason": "ok"
+  }
+]

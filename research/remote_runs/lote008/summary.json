@@ -1,0 +1,122 @@
+[
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 0,
+    "instance": "XLTW-Test-n1094",
+    "tag": "1e2141b3",
+    "pair_id": "n1094_1",
+    "seed": 1,
+    "time": 20.0,
+    "args": [
+      "0"
+    ],
+    "wall": 40.57,
+    "code": 0,
+    "feasible": true,
+    "routes": 92,
+    "distance": 78648,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 1,
+    "instance": "XLTW-Test-n1094",
+    "tag": "1e2141b3",
+    "pair_id": "n1094_1",
+    "seed": 1,
+    "time": 20.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 40.43,
+    "code": 0,
+    "feasible": true,
+    "routes": 92,
+    "distance": 78939,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 4,
+    "idx": 2,
+    "instance": "XLTW-Test-n2727",
+    "tag": "1e2141b3",
+    "pair_id": "n2727_1",
+    "seed": 1,
+    "time": 20.0,
+    "args": [
+      "0"
+    ],
+    "wall": 38.92,
+    "code": 0,
+    "feasible": true,
+    "routes": 79,
+    "distance": 91229,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 4,
+    "idx": 3,
+    "instance": "XLTW-Test-n2727",
+    "tag": "1e2141b3",
+    "pair_id": "n2727_1",
+    "seed": 1,
+    "time": 20.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 38.79,
+    "code": 0,
+    "feasible": true,
+    "routes": 77,
+    "distance": 90330,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 4,
+    "idx": 4,
+    "instance": "XLTW-Test-n8028",
+    "tag": "1e2141b3",
+    "pair_id": "n8028_1",
+    "seed": 1,
+    "time": 20.0,
+    "args": [
+      "0"
+    ],
+    "wall": 39.37,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1196983,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 4,
+    "idx": 5,
+    "instance": "XLTW-Test-n8028",
+    "tag": "1e2141b3",
+    "pair_id": "n8028_1",
+    "seed": 1,
+    "time": 20.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 39.28,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1192621,
+    "reason": "ok"
+  }
+]

@@ -1,0 +1,338 @@
+[
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 0,
+    "instance": "XLTW-Test-n1701",
+    "tag": "e8225a91",
+    "pair_id": "n1701_1",
+    "seed": 1,
+    "time": 60.0,
+    "args": [
+      "0",
+      "--threads",
+      "1"
+    ],
+    "wall": 82.2,
+    "code": 0,
+    "feasible": true,
+    "routes": 39,
+    "distance": 80630,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 1,
+    "instance": "XLTW-Test-n1701",
+    "tag": "e8225a91",
+    "pair_id": "n1701_1",
+    "seed": 1,
+    "time": 60.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 82.2,
+    "code": 0,
+    "feasible": true,
+    "routes": 39,
+    "distance": 79379,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 2,
+    "instance": "XLTW-Test-n3975",
+    "tag": "e8225a91",
+    "pair_id": "n3975_1",
+    "seed": 1,
+    "time": 60.0,
+    "args": [
+      "0",
+      "--threads",
+      "1"
+    ],
+    "wall": 81.81,
+    "code": 0,
+    "feasible": true,
+    "routes": 87,
+    "distance": 143197,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 3,
+    "instance": "XLTW-Test-n3975",
+    "tag": "e8225a91",
+    "pair_id": "n3975_1",
+    "seed": 1,
+    "time": 60.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 81.81,
+    "code": 0,
+    "feasible": true,
+    "routes": 88,
+    "distance": 143095,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 4,
+    "instance": "XLTW-Test-n7037",
+    "tag": "e8225a91",
+    "pair_id": "n7037_1",
+    "seed": 1,
+    "time": 60.0,
+    "args": [
+      "0",
+      "--threads",
+      "1"
+    ],
+    "wall": 101.27,
+    "code": 0,
+    "feasible": true,
+    "routes": 609,
+    "distance": 553767,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 5,
+    "instance": "XLTW-Test-n7037",
+    "tag": "e8225a91",
+    "pair_id": "n7037_1",
+    "seed": 1,
+    "time": 60.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 100.98,
+    "code": 0,
+    "feasible": true,
+    "routes": 608,
+    "distance": 541609,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 6,
+    "instance": "XLTW-Test-n9160",
+    "tag": "e8225a91",
+    "pair_id": "n9160_1",
+    "seed": 1,
+    "time": 60.0,
+    "args": [
+      "0",
+      "--threads",
+      "1"
+    ],
+    "wall": 60.13,
+    "code": 0,
+    "feasible": true,
+    "routes": 273,
+    "distance": 367582,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 7,
+    "instance": "XLTW-Test-n9160",
+    "tag": "e8225a91",
+    "pair_id": "n9160_1",
+    "seed": 1,
+    "time": 60.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 59.72,
+    "code": 0,
+    "feasible": true,
+    "routes": 270,
+    "distance": 339747,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 8,
+    "instance": "XLTW-Test-n1701",
+    "tag": "e8225a91",
+    "pair_id": "n1701_2",
+    "seed": 2,
+    "time": 60.0,
+    "args": [
+      "0",
+      "--threads",
+      "1"
+    ],
+    "wall": 59.47,
+    "code": 0,
+    "feasible": true,
+    "routes": 39,
+    "distance": 79728,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 9,
+    "instance": "XLTW-Test-n1701",
+    "tag": "e8225a91",
+    "pair_id": "n1701_2",
+    "seed": 2,
+    "time": 60.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 59.45,
+    "code": 0,
+    "feasible": true,
+    "routes": 39,
+    "distance": 79545,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 10,
+    "instance": "XLTW-Test-n3975",
+    "tag": "e8225a91",
+    "pair_id": "n3975_2",
+    "seed": 2,
+    "time": 60.0,
+    "args": [
+      "0",
+      "--threads",
+      "1"
+    ],
+    "wall": 59.59,
+    "code": 0,
+    "feasible": true,
+    "routes": 94,
+    "distance": 137371,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 11,
+    "instance": "XLTW-Test-n3975",
+    "tag": "e8225a91",
+    "pair_id": "n3975_2",
+    "seed": 2,
+    "time": 60.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 59.59,
+    "code": 0,
+    "feasible": true,
+    "routes": 94,
+    "distance": 136403,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 12,
+    "instance": "XLTW-Test-n7037",
+    "tag": "e8225a91",
+    "pair_id": "n7037_2",
+    "seed": 2,
+    "time": 60.0,
+    "args": [
+      "0",
+      "--threads",
+      "1"
+    ],
+    "wall": 59.74,
+    "code": 0,
+    "feasible": true,
+    "routes": 608,
+    "distance": 544523,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 13,
+    "instance": "XLTW-Test-n7037",
+    "tag": "e8225a91",
+    "pair_id": "n7037_2",
+    "seed": 2,
+    "time": 60.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 59.7,
+    "code": 0,
+    "feasible": true,
+    "routes": 607,
+    "distance": 541924,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 14,
+    "instance": "XLTW-Test-n9160",
+    "tag": "e8225a91",
+    "pair_id": "n9160_2",
+    "seed": 2,
+    "time": 60.0,
+    "args": [
+      "0",
+      "--threads",
+      "1"
+    ],
+    "wall": 59.55,
+    "code": 0,
+    "feasible": true,
+    "routes": 272,
+    "distance": 337627,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 15,
+    "instance": "XLTW-Test-n9160",
+    "tag": "e8225a91",
+    "pair_id": "n9160_2",
+    "seed": 2,
+    "time": 60.0,
+    "args": [
+      "1",
+      "--threads",
+      "1"
+    ],
+    "wall": 59.55,
+    "code": 0,
+    "feasible": true,
+    "routes": 270,
+    "distance": 334646,
+    "reason": "ok"
+  }
+]

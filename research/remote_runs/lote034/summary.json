@@ -1,0 +1,458 @@
+[
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 0,
+    "instance": "XLTW-Test-n2727",
+    "tag": "4d96e038",
+    "pair_id": "n2727_4",
+    "seed": 4,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 136.56,
+    "code": 0,
+    "feasible": true,
+    "routes": 74,
+    "distance": 90266,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 1,
+    "instance": "XLTW-Test-n2727",
+    "tag": "4d96e038",
+    "pair_id": "n2727_4",
+    "seed": 4,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 136.57,
+    "code": 0,
+    "feasible": true,
+    "routes": 75,
+    "distance": 89011,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 2,
+    "instance": "XLTW-Test-n3408",
+    "tag": "4d96e038",
+    "pair_id": "n3408_4",
+    "seed": 4,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 139.58,
+    "code": 0,
+    "feasible": true,
+    "routes": 210,
+    "distance": 318189,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 3,
+    "instance": "XLTW-Test-n3408",
+    "tag": "4d96e038",
+    "pair_id": "n3408_4",
+    "seed": 4,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 139.58,
+    "code": 0,
+    "feasible": true,
+    "routes": 210,
+    "distance": 317511,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 4,
+    "instance": "XLTW-Test-n5406",
+    "tag": "4d96e038",
+    "pair_id": "n5406_4",
+    "seed": 4,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 157.16,
+    "code": 0,
+    "feasible": true,
+    "routes": 169,
+    "distance": 341053,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 5,
+    "instance": "XLTW-Test-n5406",
+    "tag": "4d96e038",
+    "pair_id": "n5406_4",
+    "seed": 4,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 157.13,
+    "code": 0,
+    "feasible": true,
+    "routes": 171,
+    "distance": 342511,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 6,
+    "instance": "XLTW-Test-n3975",
+    "tag": "4d96e038",
+    "pair_id": "n3975_4",
+    "seed": 4,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 117.79,
+    "code": 0,
+    "feasible": true,
+    "routes": 88,
+    "distance": 139257,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 7,
+    "instance": "XLTW-Test-n3975",
+    "tag": "4d96e038",
+    "pair_id": "n3975_4",
+    "seed": 4,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 117.79,
+    "code": 0,
+    "feasible": true,
+    "routes": 88,
+    "distance": 142468,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 8,
+    "instance": "XLTW-Test-n2727",
+    "tag": "4d96e038",
+    "pair_id": "n2727_5",
+    "seed": 5,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 117.67,
+    "code": 0,
+    "feasible": true,
+    "routes": 75,
+    "distance": 89638,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 9,
+    "instance": "XLTW-Test-n2727",
+    "tag": "4d96e038",
+    "pair_id": "n2727_5",
+    "seed": 5,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 117.66,
+    "code": 0,
+    "feasible": true,
+    "routes": 75,
+    "distance": 89431,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 10,
+    "instance": "XLTW-Test-n3408",
+    "tag": "4d96e038",
+    "pair_id": "n3408_5",
+    "seed": 5,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 117.75,
+    "code": 0,
+    "feasible": true,
+    "routes": 211,
+    "distance": 318486,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 11,
+    "instance": "XLTW-Test-n3408",
+    "tag": "4d96e038",
+    "pair_id": "n3408_5",
+    "seed": 5,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 117.88,
+    "code": 0,
+    "feasible": true,
+    "routes": 212,
+    "distance": 318691,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 12,
+    "instance": "XLTW-Test-n5406",
+    "tag": "4d96e038",
+    "pair_id": "n5406_5",
+    "seed": 5,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 117.83,
+    "code": 0,
+    "feasible": true,
+    "routes": 162,
+    "distance": 343500,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 13,
+    "instance": "XLTW-Test-n5406",
+    "tag": "4d96e038",
+    "pair_id": "n5406_5",
+    "seed": 5,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 117.83,
+    "code": 0,
+    "feasible": true,
+    "routes": 160,
+    "distance": 351538,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 14,
+    "instance": "XLTW-Test-n3975",
+    "tag": "4d96e038",
+    "pair_id": "n3975_5",
+    "seed": 5,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 117.68,
+    "code": 0,
+    "feasible": true,
+    "routes": 88,
+    "distance": 140478,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 15,
+    "instance": "XLTW-Test-n3975",
+    "tag": "4d96e038",
+    "pair_id": "n3975_5",
+    "seed": 5,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 117.68,
+    "code": 0,
+    "feasible": true,
+    "routes": 87,
+    "distance": 143042,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 16,
+    "instance": "XLTW-Test-n2727",
+    "tag": "4d96e038",
+    "pair_id": "n2727_6",
+    "seed": 6,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 117.71,
+    "code": 0,
+    "feasible": true,
+    "routes": 75,
+    "distance": 90090,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 17,
+    "instance": "XLTW-Test-n2727",
+    "tag": "4d96e038",
+    "pair_id": "n2727_6",
+    "seed": 6,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 117.7,
+    "code": 0,
+    "feasible": true,
+    "routes": 77,
+    "distance": 90843,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 18,
+    "instance": "XLTW-Test-n3408",
+    "tag": "4d96e038",
+    "pair_id": "n3408_6",
+    "seed": 6,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 117.8,
+    "code": 0,
+    "feasible": true,
+    "routes": 210,
+    "distance": 318577,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 19,
+    "instance": "XLTW-Test-n3408",
+    "tag": "4d96e038",
+    "pair_id": "n3408_6",
+    "seed": 6,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 117.8,
+    "code": 0,
+    "feasible": true,
+    "routes": 211,
+    "distance": 318036,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 20,
+    "instance": "XLTW-Test-n5406",
+    "tag": "4d96e038",
+    "pair_id": "n5406_6",
+    "seed": 6,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 117.72,
+    "code": 0,
+    "feasible": true,
+    "routes": 161,
+    "distance": 346457,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 21,
+    "instance": "XLTW-Test-n5406",
+    "tag": "4d96e038",
+    "pair_id": "n5406_6",
+    "seed": 6,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 117.71,
+    "code": 0,
+    "feasible": true,
+    "routes": 159,
+    "distance": 350644,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 22,
+    "instance": "XLTW-Test-n3975",
+    "tag": "4d96e038",
+    "pair_id": "n3975_6",
+    "seed": 6,
+    "time": 120.0,
+    "args": [
+      "0"
+    ],
+    "wall": 117.84,
+    "code": 0,
+    "feasible": true,
+    "routes": 93,
+    "distance": 135729,
+    "reason": "ok"
+  },
+  {
+    "shard": 2,
+    "cpus": 2,
+    "idx": 23,
+    "instance": "XLTW-Test-n3975",
+    "tag": "4d96e038",
+    "pair_id": "n3975_6",
+    "seed": 6,
+    "time": 120.0,
+    "args": [
+      "1"
+    ],
+    "wall": 117.73,
+    "code": 0,
+    "feasible": true,
+    "routes": 92,
+    "distance": 138677,
+    "reason": "ok"
+  }
+]

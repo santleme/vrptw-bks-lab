@@ -1,0 +1,116 @@
+[
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 0,
+    "instance": "XLTW-Test-n8028",
+    "tag": "cad8080c",
+    "pair_id": "n8028_1",
+    "seed": 1,
+    "time": 60.0,
+    "args": [
+      "0"
+    ],
+    "wall": 76.46,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1166321,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 1,
+    "instance": "XLTW-Test-n8028",
+    "tag": "cad8080c",
+    "pair_id": "n8028_1",
+    "seed": 1,
+    "time": 60.0,
+    "args": [
+      "1"
+    ],
+    "wall": 76.47,
+    "code": 0,
+    "feasible": true,
+    "routes": 803,
+    "distance": 1183751,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 2,
+    "instance": "XLTW-Test-n8028",
+    "tag": "cad8080c",
+    "pair_id": "n8028_2",
+    "seed": 2,
+    "time": 60.0,
+    "args": [
+      "0"
+    ],
+    "wall": 102.33,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1157604,
+    "reason": "ok"
+  },
+  {
+    "shard": 1,
+    "cpus": 2,
+    "idx": 3,
+    "instance": "XLTW-Test-n8028",
+    "tag": "cad8080c",
+    "pair_id": "n8028_2",
+    "seed": 2,
+    "time": 60.0,
+    "args": [
+      "1"
+    ],
+    "wall": 102.32,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1170212,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 4,
+    "instance": "XLTW-Test-n8028",
+    "tag": "cad8080c",
+    "pair_id": "n8028_3",
+    "seed": 3,
+    "time": 60.0,
+    "args": [
+      "0"
+    ],
+    "wall": 59.83,
+    "code": 0,
+    "feasible": true,
+    "routes": 804,
+    "distance": 1157749,
+    "reason": "ok"
+  },
+  {
+    "shard": 0,
+    "cpus": 4,
+    "idx": 5,
+    "instance": "XLTW-Test-n8028",
+    "tag": "cad8080c",
+    "pair_id": "n8028_3",
+    "seed": 3,
+    "time": 60.0,
+    "args": [
+      "1"
+    ],
+    "wall": 59.84,
+    "code": 0,
+    "feasible": true,
+    "routes": 803,
+    "distance": 1188243,
+    "reason": "ok"
+  }
+]
