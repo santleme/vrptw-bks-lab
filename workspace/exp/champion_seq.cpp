@@ -9,7 +9,7 @@
 //   Phase 3: shorter reheats from the best solution until the real time is over.
 // PACE is the share of the limit planned for phases 1 and 2, in virtual seconds. A machine
 // slower than 1/PACE times the calibration one is stopped before Phase 2 has cooled.
-// Solutions go to stdout after phases 1 and 2 and at the end; the last one is the best.
+// Complete improving solutions go to stdout as checkpoints; the last one is the best.
 #include <algorithm>
 #include <chrono>
 #include <climits>
@@ -19,7 +19,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #if defined(__x86_64__) || defined(_M_X64) || defined(__SSE2__)
@@ -4213,6 +4215,7 @@ struct Solver {
         absent.insert(absent.end(), cb + b2, cb + sz);
       } else {
         still.clear();
+        outBuf.clear();
         for (int i = 0, v = stNode; i < len && isCust(v); i++, v = (int)D[v].nx)
           still.push_back(v);
         int extra = 0;
@@ -7878,7 +7881,8 @@ struct Solver {
   // Fleet Reduction Engine (Phase 1 & Opportunistic Phase-2 Probes)
   bool runFleetReduction(double deadline, double stallPolishSec, double stallGiveUpSec,
                          int lb, bool allowMidPolish, long long& itTotal,
-                         double patienceSec = 0.0) {
+                         double patienceSec = 0.0,
+                         const std::function<void(const Solver&)>& onCut = {}) {
     if (bUsed <= lb || elapsed() >= deadline) return false;
     vector<uint32_t> absCnt(n + 1, 1);
     vector<int> routeFailCnt(n, 0);
@@ -8059,6 +8063,8 @@ struct Solver {
       if (absent.empty()) {
         saveBest();
         DIAG(tel.cut(*this);)
+        DIAG(if (!tel.child))
+        if (onCut) onCut(*this);
         lastDrop = elapsed();
         lastRouteCut = lastDrop;
         lastProgress = lastDrop;
@@ -8139,6 +8145,8 @@ struct Solver {
           absW = &absCnt;
 
           if (bUsed < routesBefore) {
+            DIAG(if (!tel.child))
+            if (onCut) onCut(*this);
             lastRouteCut = elapsed();
             polishesAtCurrentK = 0;
             std::fill(routeFailCnt.begin(), routeFailCnt.end(), 0);
@@ -8511,6 +8519,13 @@ struct Sol {
   }
 };
 
+static Sol extractSolution(const Solver& s) {
+  Sol out{s.extractRawRoutes(), s.total};
+  for (auto& q : out.r)
+    for (int& c : q) c = s.orig[c];
+  return out;
+}
+
 // Runs job on a compact copy of the instance ordered by customer id, starting from `cur`.
 template <class Job>
 static Sol soloRound(const Solver& M, const Sol& cur, Rng& rng, long long& its, const Job& job) {
@@ -8524,12 +8539,7 @@ static Sol soloRound(const Solver& M, const Sol& cur, Rng& rng, long long& its, 
   s.syncBestFull();
   s.maxRoutes = s.used;
   its += job(s);
-  Sol out;
-  out.r = s.extractRawRoutes();
-  out.cost = s.total;
-  for (auto& q : out.r)
-    for (int& c : q) c = s.orig[c];
-  return out;
+  return extractSolution(s);
 }
 
 static void printSol(const Solver& M, const Sol& s) {
@@ -8573,6 +8583,10 @@ int main(int argc, char** argv) {
   M.init();
   Rng rng(seed ^ 0xA5A5A5A5ULL);
   M.buildInitial();
+  if (!M.absent.empty()) {
+    fprintf(stderr, "erro: não foi possível construir uma solução completa\n");
+    return 1;
+  }
   Sol best;
   best.r = M.extractRawRoutes();
   best.cost = M.total;
@@ -8585,31 +8599,49 @@ int main(int argc, char** argv) {
   };
   report("inicio");
 
+  std::pair<size_t, long long> published{(size_t)M.n + 1, LLONG_MAX};
+  auto publish = [&](const Sol& sol) {
+    const auto score = std::make_pair(sol.r.size(), sol.cost);
+    if (score >= published) return;
+    printSol(M, sol);
+    published = score;
+  };
+  publish(best);
+  if (g_stop) return 0;
+
+  auto publishFleetCut = [&](const Solver& s) {
+    if (std::make_pair((size_t)s.used, s.total) < published)
+      publish(extractSolution(s));
+  };
+
   // ---- Phase 1 ----
   Sol cur = soloRound(M, best, rng, it1, [&](Solver& s) {
     long long it = 0;
     s.runFleetReduction(plan * P1_SHARE, std::clamp(0.055 * plan, 1.2, 3.3),
                         std::clamp(0.16 * plan, 2.5, 9.6), lb, true, it,
-                        (FLEET_PEN && !FLEET_SEQ ? 0.02 : P1_PAT) * plan);
+                        (FLEET_PEN && !FLEET_SEQ ? 0.02 : P1_PAT) * plan,
+                        publishFleetCut);
     if (FLEET_PEN)
       {
 #ifdef PF_SEC
-        s.penalisedFleet(elapsed() + PF_SEC, it);  // timing runs only
+        if (s.penalisedFleet(elapsed() + PF_SEC, it)) publishFleetCut(s);
 #else
-        while (s.used > lb && elapsed() < 0.42 * plan && !g_stop && (PF_SREX ? s.penalisedRecomb(0.42 * plan, it) : s.penalisedFleet(0.42 * plan, it))) {}
+        while (s.used > lb && elapsed() < 0.42 * plan && !g_stop &&
+               (PF_SREX ? s.penalisedRecomb(0.42 * plan, it) : s.penalisedFleet(0.42 * plan, it)))
+          publishFleetCut(s);
 #endif
       }
     return it;
   });
   if (cur.betterThan(best)) best = cur;
   report("frota");
-  if (!g_stop) printSol(M, best);
+  publish(best);
 #ifdef FLEET_ONLY  // experiments on Phase 1
-  if (g_stop) printSol(M, best);
   return 0;
 #endif
 
   // Cools t0 -> P2_TF over `span` virtual seconds, starting from the best solution.
+  int64_t nextDistanceCheckpoint = g_vns + 5000000000LL;
   auto anneal = [&](double t0, double span) {
     const double start = elapsed(), tf = std::min((double)P2_TF, t0);
     const int rounds = std::max(1, (int)(span / P2_ROUND));
@@ -8630,6 +8662,10 @@ int main(int argc, char** argv) {
         return it;
       });
       if (cur.betterThan(best)) best = cur;
+      if (g_vns >= nextDistanceCheckpoint) {
+        publish(best);
+        nextDistanceCheckpoint = g_vns + 5000000000LL;
+      }
     }
   };
 
@@ -8638,14 +8674,15 @@ int main(int argc, char** argv) {
   const double t0 = std::clamp(1.75 * avgEdge, 55.0, 95.0);
   if (!g_stop) anneal(t0, std::max(0.1, plan - elapsed()));
   report("dist");
-  if (!g_stop) printSol(M, best);
+  publish(best);
 
   // ---- Phase 3 ----
+  if (!g_stop) report("inicio_reaquece");
   while (!g_stop) {
     anneal(REHEAT_T * t0, std::max(0.5, REHEAT_LEN * limit));
     report("reaquece");
   }
-  printSol(M, best);
+  publish(best);
   report("fim");
   return 0;
 }

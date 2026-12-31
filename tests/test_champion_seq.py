@@ -1,5 +1,7 @@
 """Regras da CVRPLib que o solver sequencial precisa cumprir (offline, ~55 s)."""
 import os
+import re
+import selectors
 import shutil
 import signal
 import subprocess
@@ -42,11 +44,21 @@ class ChampionSeq(unittest.TestCase):
     def cmd(self, seconds, seed):
         return [str(self.binary), str(INSTANCE), str(seconds), str(seed)]
 
-    def assertValid(self, block):
-        inst = verify.read_instance(INSTANCE)
-        ok, _, dist, why = verify.check(inst, verify.parse_solutions("\n".join(block)))
+    def assertValid(self, block, instance=INSTANCE):
+        inst = verify.read_instance(instance)
+        ok, routes, dist, why = verify.check(inst, verify.parse_solutions("\n".join(block)))
         self.assertTrue(ok, why)
         self.assertEqual(block[-1], f"Cost: {dist}")
+        return routes, dist
+
+    def test_long_ruin_ignores_stale_ejection_buffer(self):
+        exe = Path(self.tmp.name) / "long_ruin"
+        source = ROOT / "tests/solver/champion_seq_long_ruin.cpp"
+        subprocess.run(
+            ["g++", "-O1", "-std=c++17", "-D_GLIBCXX_ASSERTIONS", str(source), "-o", str(exe)],
+            check=True, timeout=120,
+        )
+        subprocess.run([str(exe)], check=True, timeout=5)
 
     def test_same_trajectory_at_half_speed(self):
         core = min(os.sched_getaffinity(0))
@@ -67,8 +79,8 @@ class ChampionSeq(unittest.TestCase):
             self.assertGreaterEqual(len(part), 2)
             # a última depende de quando o relógio parou; as anteriores têm de ser idênticas
             self.assertEqual(part[:-1], full[:len(part) - 1])
-        for block in full:
-            self.assertValid(block)
+        scores = [self.assertValid(block) for block in full]
+        self.assertEqual(scores, sorted(set(scores), reverse=True))
         self.assertNotEqual(blocks(run(6))[0][0], full[0])
 
     def test_respects_limit_and_single_thread(self):
@@ -87,6 +99,56 @@ class ChampionSeq(unittest.TestCase):
         p.send_signal(signal.SIGTERM)
         out = p.communicate(timeout=5)[0]
         self.assertValid(blocks(out)[0][-1])
+
+    def test_large_instance_prints_before_sigterm(self):
+        path = Path(self.tmp.name) / "competition_scale.vrp"
+        n = 10000
+        # Every customer has the same zero-width window and positive service time.
+        # Construction is feasible, but fleet search cannot combine their routes.
+        lines = [
+            "NAME: competition_scale", "TYPE: VRPTW", f"DIMENSION: {n + 1}",
+            f"CAPACITY: {n}", "EDGE_WEIGHT_TYPE: EUC_2D", "NODE_COORD_SECTION",
+            "1 0 0",
+        ]
+        lines.extend(f"{c} 1 0" for c in range(2, n + 2))
+        for name, depot, customer in (
+            ("DEMAND_SECTION", "0", "1"),
+            ("SERVICE_TIME_SECTION", "0", "1"),
+            ("TIME_WINDOW_SECTION", "0 100", "1 1"),
+        ):
+            lines.extend((name, f"1 {depot}"))
+            lines.extend(f"{c} {customer}" for c in range(2, n + 2))
+        lines.extend(("DEPOT_SECTION", "1", "-1", "EOF"))
+        path.write_text("\n".join(lines) + "\n")
+
+        with subprocess.Popen(
+            [str(self.binary), str(path), "600", "7"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        ) as proc, selectors.DefaultSelector() as sel:
+            try:
+                sel.register(proc.stdout, selectors.EVENT_READ)
+                deadline = time.monotonic() + 30
+                output = bytearray()
+                while not re.search(rb"\nCost: [0-9]+\n", output):
+                    self.assertTrue(sel.select(max(0, deadline - time.monotonic())),
+                                    "solver must publish before fleet search finishes")
+                    chunk = os.read(proc.stdout.fileno(), 65536)
+                    self.assertTrue(chunk, "solver exited without a complete checkpoint")
+                    output.extend(chunk)
+                proc.send_signal(signal.SIGTERM)
+                rest, _ = proc.communicate(timeout=5)
+                self.assertEqual(proc.returncode, 0)
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait(timeout=5)
+
+        first, _ = blocks(output.decode())
+        self.assertEqual(len(first[0]), n + 1)
+        self.assertValid(first[0], path)
+        checkpoints, partial = blocks((output + rest).decode())
+        self.assertEqual(partial, [])
+        self.assertValid(checkpoints[-1], path)
 
     def test_telemetry_does_not_change_search(self):
         with tempfile.TemporaryDirectory() as tmp:
