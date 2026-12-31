@@ -22,7 +22,6 @@ formula hipóteses, escreve algoritmos e mede resultados. Responda ao usuário e
 - Não altere `lab2/` enquanto uma rodada estiver em andamento (`pgrep -f lab2/run.py`).
 - O agente avaliado nunca vê soluções-alvo nem casos de confirmação. Alvos são públicos: código dele não pode ter rede.
 - Critério de sucesso se registra antes de rodar (`docs/PREREGISTRO*.md`), não depois.
-- Não faça inscrições, submissões ou divulgações externas. O repositório é privado.
 - Gasto com modelo (`lab2/run.py`, `harness/agent.py`) só com aprovação explícita do usuário.
 
 ## Preparar
