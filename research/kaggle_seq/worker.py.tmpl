@@ -1,71 +1,101 @@
-# Roda no Kaggle: fase de frota "sequência" (antiga inteira, depois a penalizada) e o motor antigo como controle,
-# lado a lado na mesma máquina. Tudo em /kaggle/working, gravado a cada execução. Gerado por push.py.
-import base64, io, json, lzma, os, re, subprocess, sys, tarfile, time
+# Avalia antigo e sequência em núcleos físicos distintos quando disponíveis.
+# O prazo externo é imposto pelo mesmo supervisor do placar local.
+import base64
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import io
+import json
+import lzma
 from pathlib import Path
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
 
-PARTE, INSTANCIAS, SEMENTES = "@PARTE@", @INSTANCIAS@, [71, 72, 73]
-W = Path("/kaggle/working"); T = Path("/tmp/pacote"); T.mkdir(exist_ok=True)
-tarfile.open(fileobj=io.BytesIO(lzma.decompress(base64.b85decode(PACOTE)))).extractall(T)
-ANTIGO_LOCAL = json.loads((T / "antigo_local.json").read_text())
-for b in ("sequencia", "antigo"):
-    (T / b).chmod(0o755)
+PARTE = "@PARTE@"
+INSTANCIAS = @INSTANCIAS@
+W = Path("/kaggle/working")
 
-def sh(c):
-    return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=60).stdout
 
-(W / "ambiente.txt").write_text("commit @COMMIT@\n" + sh("lscpu; nvidia-smi -L; free -g; sha256sum /tmp/pacote/*"))
-# um núcleo físico por processo
-fis = {}
-for c in sorted(os.sched_getaffinity(0)):
-    try:
-        k = Path(f"/sys/devices/system/cpu/cpu{c}/topology/thread_siblings_list").read_text().strip()
-    except OSError:
-        k = str(c)
-    fis.setdefault(k, c)
-nucleos = list(fis.values())[:2] if len(fis) > 1 else sorted(os.sched_getaffinity(0))[:2]
-print("nucleos usados:", nucleos, "fisicos:", len(fis), flush=True)
-R = []
+with tempfile.TemporaryDirectory(prefix="vrptw-kaggle-") as pacote:
+    T = Path(pacote)
+    with tarfile.open(fileobj=io.BytesIO(lzma.decompress(base64.b85decode(PACOTE)))) as tar:
+        # O pacote é gerado localmente de uma lista de arquivos com nomes fixos em push.py.
+        tar.extractall(T, filter="data")
+    manifesto = json.loads((T / "manifesto.json").read_text())
+    expected = {
+        **manifesto["binarios_sha256"],
+        "verify.py": manifesto["verificador_sha256"],
+        "protocol.py": manifesto["protocolo_fonte_sha256"],
+        **{f"XTW-n{inst}.vrp": manifesto["instancias_sha256"][str(inst)] for inst in INSTANCIAS},
+    }
+    for name, digest in expected.items():
+        if hashlib.sha256((T / name).read_bytes()).hexdigest() != digest:
+            raise ValueError(f"arquivo diverge do manifesto: {name}")
+    sys.path.insert(0, str(T))
+    from protocol import measure_solver, physical_cpu_groups
+    from safefs import read_bytes
+    from verify import read_instance
 
-def resumo():
-    L = ["# Parte @PARTE@, commit @COMMIT@", "",
-         "| Instância | Semente | Antigo local | Antigo Kaggle | Sequência Kaggle |", "|---|---|---|---|---|"]
-    f = lambda r: "-" if not r else f"{r['rotas']} / {r['distancia']}" if r["viavel"] else "INVIÁVEL"
-    for i in INSTANCIAS:
-        for s in SEMENTES:
-            g = {r["motor"]: r for r in R if (r["instancia"], r["semente"]) == (i, s)}
-            a = ANTIGO_LOCAL[f"{i}.{s}"]
-            L.append(f"| n{i} | {s} | {a[0]} / {a[1]} | {f(g.get('antigo'))} | {f(g.get('sequencia'))} |")
-    (W / "resumo.md").write_text("\n".join(L) + "\n")
+    local = json.loads((T / "antigo_local.json").read_text())
+    nucleos = [grupo[0] for grupo in physical_cpu_groups()[:2]]
+    lscpu = subprocess.run(["lscpu"], capture_output=True, text=True, timeout=60)
+    (W / "ambiente.txt").write_text(
+        f"commit {manifesto['commit']}\nCPUs físicas escolhidas {nucleos}\n{lscpu.stdout}"
+    )
+    with (W / "manifesto.json").open("x") as arquivo:
+        json.dump(manifesto, arquivo, indent=2)
+    print("CPUs:", nucleos, flush=True)
 
-for s in SEMENTES:
-    for i in INSTANCIAS:
-        lim = @LIMITES@[str(i)]
-        P = []
-        for k, b in enumerate(("sequencia", "antigo") if s % 2 else ("antigo", "sequencia")):
-            nome = f"n{i}.{b}.{s}"
-            o, e = open(W / f"{nome}.sol", "w"), open(W / f"{nome}.log", "w")
-            P.append((b, nome, time.monotonic(), subprocess.Popen(
-                ["taskset", "-c", str(nucleos[k % len(nucleos)]), str(T / b), str(T / f"XTW-n{i}.vrp"), str(lim), str(s)],
-                stdout=o, stderr=e), o, e))
-        for b, nome, t0, p, o, e in P:
-            try:
-                p.wait(max(1, lim + 90 - (time.monotonic() - t0)))
-            except subprocess.TimeoutExpired:
-                p.kill(); p.wait()
-            seg = time.monotonic() - t0
-            o.close(); e.close()
-            v = subprocess.run([sys.executable, str(T / "verify.py"), str(T / f"XTW-n{i}.vrp"), str(W / f"{nome}.sol")],
-                               capture_output=True, text=True, timeout=120)
-            saida = (v.stdout + v.stderr).strip()
-            (W / f"{nome}.verificacao.txt").write_text(saida + "\n")
-            m = re.search(r"viavel=(\w+) rotas=(\d+) distancia=(\d+)", saida)
-            log = (W / f"{nome}.log").read_text()
-            r = dict(instancia=i, motor=b, semente=s, viavel=bool(m and m[1] == "True"), rotas=int(m[2]) if m else None,
-                     distancia=int(m[3]) if m else None, codigo=p.returncode, segundos=round(seg, 1),
-                     fases=[x for x in log.splitlines() if re.match(r"frota|dist|fim|corte|sem corte", x)])
-            R.append(r)
-            with open(W / "resultados.jsonl", "a") as g:
-                g.write(json.dumps(r, ensure_ascii=False) + "\n")
-            print(nome, saida, f"{seg:.0f}s", flush=True)
-        resumo()
-print((W / "resumo.md").read_text())
+    def medir(inst, motor, semente, cpu):
+        nome = f"n{inst}.{motor}.{semente}"
+        entrada = T / f"XTW-n{inst}.vrp"
+        limite = manifesto["limites_s"][str(inst)]
+        resultado = measure_solver(
+            ["taskset", "-c", str(cpu), str(T / motor), str(entrada), str(limite), str(semente)],
+            read_instance(entrada), limite, W / f"{nome}.stdout", W / f"{nome}.log",
+        )
+        solucao = resultado["solution"]
+        solucao_sha256 = None
+        if solucao is not None:
+            blob = solucao.encode("utf-8")
+            with (W / f"{nome}.sol").open("xb") as arquivo:
+                arquivo.write(blob)
+            solucao_sha256 = hashlib.sha256(blob).hexdigest()
+        log = read_bytes(W, f"{nome}.log").decode("utf-8", errors="replace")
+        return {
+            "instancia": inst, "motor": motor, "semente": semente, "cpu": cpu,
+            "limite_s": limite, "viavel": resultado["ok"], "motivo": resultado["why"],
+            "rotas": resultado["routes"], "distancia": resultado["distance"],
+            "codigo": resultado["returncode"], "segundos": resultado["real_s"],
+            "capture_s": resultado["capture_s"],
+            "solution_s": resultado["solution_s"], "solucao_sha256": solucao_sha256,
+            "protocol_errors": resultado["protocol_errors"], "timed_out": resultado["timed_out"],
+            "killed": resultado["killed"], "termination": resultado["termination"],
+            "fases": [x for x in log.splitlines() if re.match(r"frota|dist|fim|corte|sem corte", x)],
+        }
+
+    def score(r):
+        return f"{r['rotas']} / {r['distancia']}" if r["viavel"] else r["motivo"]
+
+    resumo = [f"# Parte {PARTE}, commit {manifesto['commit']}", "",
+              "| Instância | Semente | Antigo local | Antigo Kaggle | Sequência Kaggle |",
+              "|---|---|---|---|---|"]
+    with (W / "resultados.jsonl").open("x") as saida, ThreadPoolExecutor(max_workers=len(nucleos)) as pool:
+        for semente in manifesto["sementes"]:
+            for inst in INSTANCIAS:
+                motores = ("sequencia", "antigo") if semente % 2 else ("antigo", "sequencia")
+                futuros = [pool.submit(medir, inst, motor, semente, nucleos[i % len(nucleos)])
+                           for i, motor in enumerate(motores)]
+                # Aguardar em ordem aqui não interfere nos relógios independentes dos workers.
+                par = {}
+                for futuro in futuros:
+                    row = futuro.result()
+                    par[row["motor"]] = score(row)
+                    saida.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    saida.flush()
+                    print(json.dumps(row, ensure_ascii=False), flush=True)
+                k, d = local[f"{inst}.{semente}"]
+                resumo.append(f"| n{inst} | {semente} | {k} / {d} | {par['antigo']} | {par['sequencia']} |")
+                (W / "resumo.md").write_text("\n".join(resumo) + "\n")

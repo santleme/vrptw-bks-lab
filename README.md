@@ -65,6 +65,18 @@ make doctor   # lista ferramentas encontradas e pré-requisitos ausentes
 
 Para o laboratório de recuperação, instale também `bwrap`, `prlimit` e `taskset`. Depois, `python3 lab2/env.py prepare` cria um estado novo em `lab2/state/`. Os dados completos (XTW e XLTW-Test da CVRPLib) não estão no Git; veja a seção de preparação em [AGENTS.md](AGENTS.md).
 
+## Solver de competição
+
+O executável sequencial é `workspace/exp/champion_seq.cpp`. O build padrão requer Linux x86-64, g++ com C++17 e CPU com suporte ao perfil x86-64-v3, que inclui AVX2, FMA e BMI2. Para uma CPU sem esse perfil, compile com `MARCH=x86-64 ./build.sh` e meça a versão resultante separadamente.
+
+```sh
+./build.sh
+./solver data/xltw_test/XLTW-Test-n1048.vrp 1884.6 71 > resultado.sol
+python3 harness/verify.py data/xltw_test/XLTW-Test-n1048.vrp resultado.sol
+```
+
+O exemplo usa 1047 clientes e o orçamento de 1,8 s por cliente. Para medir o binário da competição com prazo externo, registrar o placar XLTW-Test e preparar a planilha, siga o [fluxo de competição](docs/COMPETICAO.md). A triagem de frota em XTW no Kaggle tem seu [pré-registro próprio](docs/PREREGISTRO_FROTA_PENALIZADA.md).
+
 ## Como ler os resultados
 
 - **Cada caso pesa igual.** Para cada caso, mede-se a fração da melhoria conhecida que foi recuperada (no máximo 100%). Depois faz-se a média entre sementes e entre casos. Um caso com ganho grande não domina o resultado.
