@@ -2172,9 +2172,12 @@ struct Solver {
       if (headOk || tailOk) {
         const int n1 = n + 1;
         const int b = (int)angBin[c];
-        const uint32_t coneMask = (dc <= nearDepotThresh)
+        const uint32_t coneMask = (dc <= nearDepotThresh && activeR.size() <= 128)
                                       ? 0xFFFFFFFFu
-                                      : ((1u << ((b - 1) & 31)) | (1u << b) | (1u << ((b + 1) & 31)));
+                                      : ((dc <= nearDepotThresh)
+                                             ? ((1u << ((b - 2) & 31)) | (1u << ((b - 1) & 31)) | (1u << b) |
+                                                (1u << ((b + 1) & 31)) | (1u << ((b + 2) & 31)))
+                                             : ((1u << ((b - 1) & 31)) | (1u << b) | (1u << ((b + 1) & 31))));
         int minDn = dc - ((bestScore + slack + 1) >> 1);
         if (headOk) {
           const int depC = (arrH > ce ? arrH : ce) + cs;
@@ -4283,8 +4286,11 @@ struct Solver {
 #define DEPOT_STRIDE 8
 #endif
     const bool prevDep = checkDepotEnds;
+    const uint32_t depStride = activeR.size() <= 96 ? DEPOT_STRIDE
+                               : (activeR.size() <= 192 ? (DEPOT_STRIDE << 1)
+                                  : (activeR.size() <= 384 ? (DEPOT_STRIDE << 2) : (DEPOT_STRIDE << 3)));
     checkDepotEnds = (allowDepotEnds && !fleetMode && !activeR.empty() &&
-                      ((++depotRecCtr & (DEPOT_STRIDE - 1)) == 0));
+                      ((++depotRecCtr & (depStride - 1)) == 0));
     if (checkDepotEnds) {
       for (uint32_t bm = depHeadMask; bm; bm &= bm - 1) depHeadBin[__builtin_ctz(bm)].clear();
       for (uint32_t bm = depTailMask; bm; bm &= bm - 1) depTailBin[__builtin_ctz(bm)].clear();
