@@ -8910,7 +8910,7 @@ int main(int argc, char** argv) {
     }
     justBanked = false;
     const double span = (cycle == 0 && M.n >= 2000)
-                            ? std::max(0.08 * limit, 0.39 * limit - elapsed())
+                            ? std::min(0.20 * limit, std::max(0.08 * limit, 0.39 * limit - elapsed()))
                             : std::max(0.5, (M.n >= 2000 ? 0.10 : std::min(0.16, 0.08 + 0.04 * cycle)) * limit);
     const Sol before = best;
     const bool runBank = DIST_BANK && cycle > 0 && lastViableStalled && bankCooldown == 0;
