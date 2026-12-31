@@ -1,0 +1,450 @@
+{
+  "manifesto": {
+    "preregistro": "a0e693e039169c3f96a616ada12108a882d444f0",
+    "revisoes": {
+      "controle": "c4b9c32aff862ffd4d35b4d1a2edb170614c3f3c",
+      "candidato": "45f13b54a5071c2a42cdce240e03acd180a53436"
+    },
+    "gcc": "13.3.0",
+    "flags": [
+      "-O3",
+      "-march=x86-64-v3",
+      "-std=c++17"
+    ],
+    "limite": 60,
+    "cpus": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14
+    ],
+    "instancias": {
+      "701": "691c6b5a2c9f072d428ecb4bcc008159340e9e72e120d7eb915240757801bd61",
+      "837": "a31abda48d211a58c360654c0c7d4699e4eb172405bd96d137bb7669ccee7c46",
+      "895": "3d431a69160fe5fa460da180bc120a8056a5c3b842c7ecca528caf86a649ecb0",
+      "957": "e15e4fcf4f9efb76093abaad2de1b2c3c0a97e7e4dec303941e8da7474e958f6",
+      "1001": "c80041fa58051f7d0a23170ada2785f871e35b29a4501daa083973b4868ee75a"
+    },
+    "sementes": [
+      74,
+      75,
+      76
+    ]
+  },
+  "pares": [
+    {
+      "n": 701,
+      "semente": 74,
+      "cpu": 2,
+      "ordem": [
+        "controle",
+        "candidato"
+      ],
+      "controle": {
+        "viavel": true,
+        "rotas": 26,
+        "distancia": 60289,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.665,
+        "sha256": "9c19b00864206d026b0ceb1894a42f98a896a36c765c5d8a79e8e9d3426f1137"
+      },
+      "candidato": {
+        "viavel": true,
+        "rotas": 26,
+        "distancia": 60568,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.699,
+        "sha256": "988dce19b52c8af6b9b8e6b9cfdcb6d43e6a33a13c9879c2010feb5f81dfb754"
+      }
+    },
+    {
+      "n": 701,
+      "semente": 75,
+      "cpu": 0,
+      "ordem": [
+        "candidato",
+        "controle"
+      ],
+      "candidato": {
+        "viavel": true,
+        "rotas": 26,
+        "distancia": 61122,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.665,
+        "sha256": "82080903eb260a9311c2fa8bfefab221ece78d8f51938201ee848e0132f27e9c"
+      },
+      "controle": {
+        "viavel": true,
+        "rotas": 26,
+        "distancia": 61076,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.698,
+        "sha256": "192c4e72f90450ab1d389eb34fe5e50cca68a93779094ddff4489d788e71aacd"
+      }
+    },
+    {
+      "n": 701,
+      "semente": 76,
+      "cpu": 6,
+      "ordem": [
+        "controle",
+        "candidato"
+      ],
+      "controle": {
+        "viavel": true,
+        "rotas": 26,
+        "distancia": 60722,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.665,
+        "sha256": "33bd74f6fca1c5cf68a9dc3dd482713d4a719d5f1b935ac776fceb88961b458f"
+      },
+      "candidato": {
+        "viavel": true,
+        "rotas": 26,
+        "distancia": 60573,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.66,
+        "sha256": "c356fff01baa61b7f0ee05c88cd10afb22e3d3f087446bc1e79e694b75ac207f"
+      }
+    },
+    {
+      "n": 837,
+      "semente": 74,
+      "cpu": 4,
+      "ordem": [
+        "candidato",
+        "controle"
+      ],
+      "candidato": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 85082,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.661,
+        "sha256": "b04899227cbf2e23f34e5b8f3b26654b51fdfcdca086dd04b1a569f6e18c4e92"
+      },
+      "controle": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 84981,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.662,
+        "sha256": "1ba0bdbf9e8d41c937139e6d9c061259a65812e3114a38f9798bc3ac03d127e2"
+      }
+    },
+    {
+      "n": 837,
+      "semente": 75,
+      "cpu": 8,
+      "ordem": [
+        "controle",
+        "candidato"
+      ],
+      "controle": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 84753,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.696,
+        "sha256": "06905e3b40da8a0d693eddfa39fdaf70fd14cb100ef6a1d1bb1a71498ed7f4f3"
+      },
+      "candidato": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 85083,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.683,
+        "sha256": "be93c8ccef2b3fdda867dc3c08845adacc6abc72dee86e67b8563fccade59ccc"
+      }
+    },
+    {
+      "n": 837,
+      "semente": 76,
+      "cpu": 12,
+      "ordem": [
+        "candidato",
+        "controle"
+      ],
+      "candidato": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 84965,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.657,
+        "sha256": "e343e258d28a8955e0d9564030d71ca59e7bb5b4060f10c2173ed08046242426"
+      },
+      "controle": {
+        "viavel": true,
+        "rotas": 49,
+        "distancia": 84851,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.671,
+        "sha256": "c56c90bf72f19ec084ccff5e1bebc5c89c3f2bcc4836ab0e1f53c5a3ca5cf891"
+      }
+    },
+    {
+      "n": 895,
+      "semente": 74,
+      "cpu": 10,
+      "ordem": [
+        "controle",
+        "candidato"
+      ],
+      "controle": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 53348,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.703,
+        "sha256": "15a9b4ec4df892538f53e060b5666c354be1a1c69ca4a9403edb2e1dacd78864"
+      },
+      "candidato": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 52087,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.689,
+        "sha256": "aca5c45acaa2ddb9a193e82965f218be09b7fe01091b6913142c38fba05d633a"
+      }
+    },
+    {
+      "n": 895,
+      "semente": 75,
+      "cpu": 14,
+      "ordem": [
+        "candidato",
+        "controle"
+      ],
+      "candidato": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 51165,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.7,
+        "sha256": "09876ad7e7c65c502a644d229d2d8621147117f5d0cfd4e0ccf2c03435a40607"
+      },
+      "controle": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 51850,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.681,
+        "sha256": "6d2c63a0472994463d810e06b6a829e05427dbb551f8f66a414bcabe4b957e60"
+      }
+    },
+    {
+      "n": 895,
+      "semente": 76,
+      "cpu": 4,
+      "ordem": [
+        "controle",
+        "candidato"
+      ],
+      "controle": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 52276,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.661,
+        "sha256": "3746fbc08d821d6c82a3075539f67834acda1689af92f47dedbba6bc80669ab2"
+      },
+      "candidato": {
+        "viavel": true,
+        "rotas": 22,
+        "distancia": 51913,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.657,
+        "sha256": "d2c2b30b1ead60667c49de66cbe90994200601e673189ab8d1550c3ba3f7988c"
+      }
+    },
+    {
+      "n": 957,
+      "semente": 74,
+      "cpu": 6,
+      "ordem": [
+        "candidato",
+        "controle"
+      ],
+      "candidato": {
+        "viavel": true,
+        "rotas": 75,
+        "distancia": 90220,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.67,
+        "sha256": "660bb5bcc762924b633f501439f6969c8d1d19626609ab5e4110625154302578"
+      },
+      "controle": {
+        "viavel": true,
+        "rotas": 75,
+        "distancia": 89944,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.691,
+        "sha256": "37d789699d764ef8e220fb5ce155adc7eff5a98af58e9d92b3256dbf28251cb1"
+      }
+    },
+    {
+      "n": 957,
+      "semente": 75,
+      "cpu": 12,
+      "ordem": [
+        "controle",
+        "candidato"
+      ],
+      "controle": {
+        "viavel": true,
+        "rotas": 75,
+        "distancia": 90536,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.679,
+        "sha256": "dddf956cbb30ce3000f8a882a5190099534491cb824de4ebf7c60b51435bdece"
+      },
+      "candidato": {
+        "viavel": true,
+        "rotas": 75,
+        "distancia": 89742,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.691,
+        "sha256": "3cf1d247bf53668217aa23cc70f69cbc6d686b5b48cde8c4f906a6dd1e691203"
+      }
+    },
+    {
+      "n": 957,
+      "semente": 76,
+      "cpu": 0,
+      "ordem": [
+        "candidato",
+        "controle"
+      ],
+      "candidato": {
+        "viavel": true,
+        "rotas": 75,
+        "distancia": 90062,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.665,
+        "sha256": "378ac41249c2035abdfdd9a7b6762ad0dfb58b8119a892e04fb74bbce13bb444"
+      },
+      "controle": {
+        "viavel": true,
+        "rotas": 75,
+        "distancia": 89749,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.685,
+        "sha256": "5b8871a6ae9588f89224ff198b90b75a7e0560cc55f948697353aeee0a1ac455"
+      }
+    },
+    {
+      "n": 1001,
+      "semente": 74,
+      "cpu": 2,
+      "ordem": [
+        "controle",
+        "candidato"
+      ],
+      "controle": {
+        "viavel": true,
+        "rotas": 37,
+        "distancia": 79456,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.698,
+        "sha256": "94df6cdfb3e2ef25140f0df7997c34b776d04727e6f9cc94f5cf26e22763607b"
+      },
+      "candidato": {
+        "viavel": true,
+        "rotas": 36,
+        "distancia": 80149,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.697,
+        "sha256": "fc45e27bf56f6bc12da5099eb909daa4d41be8a59ea4fd8255f3c1c0ed6dbd86"
+      }
+    },
+    {
+      "n": 1001,
+      "semente": 75,
+      "cpu": 8,
+      "ordem": [
+        "candidato",
+        "controle"
+      ],
+      "candidato": {
+        "viavel": true,
+        "rotas": 36,
+        "distancia": 79915,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.671,
+        "sha256": "65410936988ee2bf77e41288ecbb00c5cb80244c1ba166a6776c0028b1ae28e0"
+      },
+      "controle": {
+        "viavel": true,
+        "rotas": 36,
+        "distancia": 80124,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.702,
+        "sha256": "3b8af2d86608b3280a8525f7e3bfc443976dfe91166129d21c6bfa95125d90a2"
+      }
+    },
+    {
+      "n": 1001,
+      "semente": 76,
+      "cpu": 14,
+      "ordem": [
+        "controle",
+        "candidato"
+      ],
+      "controle": {
+        "viavel": true,
+        "rotas": 36,
+        "distancia": 80476,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.673,
+        "sha256": "3c350cc64c497735675c11c3208b0e6b302de952c114992773dd962b57a1d2fd"
+      },
+      "candidato": {
+        "viavel": true,
+        "rotas": 36,
+        "distancia": 80524,
+        "motivo": "ok",
+        "codigo": 0,
+        "segundos": 59.695,
+        "sha256": "f2d96c02eec7f17484255562fc300ed76fc307eb2f6eaaeada4702ca36b69c88"
+      }
+    }
+  ],
+  "todas_validas": true,
+  "menos_rotas": 1,
+  "mais_rotas": 0,
+  "distancia_media_empatados_pct": -0.276182162098787,
+  "passa": true
+}
