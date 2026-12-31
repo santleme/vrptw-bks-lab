@@ -5,6 +5,7 @@
 // DIAG_DIR=pasta      no primeiro travamento, abre 4 ramos x DIAG_SEEDS sementes com fork() e termina
 // DIAG_CORES=0,2      núcleos para os ramos (um ramo por núcleo de cada vez)
 // DIAG_BUDGET=30      segundos virtuais por ramo
+// TEL_STATES=arq      estados aceitos com até 3 clientes sem lugar (um por conjunto de ausentes)
 #pragma once
 #include <sched.h>
 #include <sys/wait.h>
@@ -16,10 +17,13 @@
 enum TelOp { TO_CHAIN, TO_CAPSWAP, TO_DEEP, TO_SQ1, TO_SQ2, TO_EJECT, TO_N };
 static const char* const TEL_OP[TO_N] = {"cadeia", "trocacap", "ejprofunda", "aperto1", "aperto2", "ejecao"};
 
+static const vector<int>* g_fileId = nullptr;  // id do solver mestre -> id do arquivo (a fase de frota usa um subsolver)
+
 struct FleetTel {
   static constexpr double STALL_A = 3000;  // travou: A*n iterações sem corte (e 2x a maior espera que cortou)
   static constexpr int BINS = 7;           // 0 | 1 | 2 | 3-5 | 6-12 | 13-30 | >30
-  FILE* f = nullptr;
+  FILE *f = nullptr, *fs = nullptr;
+  std::unordered_set<uint64_t> dumped;
   int n = 0;
   // tentativa
   int att = 0, attRoute = -1, attK = 0, attInit = 0, attMin = 0;
@@ -55,6 +59,7 @@ struct FleetTel {
   void init(const S& s) {
     n = s.n;
     if (const char* p = getenv("TEL_OUT")) f = fopen(p, "w");
+    if (const char* p = getenv("TEL_STATES")) fs = fopen(p, "w");
     winAbs.assign(n + 1, 0), winRoute.assign(n + 2, 0), leaveIt.assign(n + 1, -(1LL << 60));
     mark.assign(n + 1, 0);
     succStart = succCut = succ(s);
@@ -130,7 +135,25 @@ struct FleetTel {
     return ok;
   }
   template <class S>
+  void dump(const S& s, const vector<int>& pool) {
+    uint64_t h = 0;
+    for (int c : pool) h += mix(c);
+    if (!dumped.insert(h).second) return;
+    fprintf(fs, "{\"tent\":%d,\"v\":%.3f,\"fora\":[", att, V());
+    for (size_t i = 0; i < pool.size(); i++) fprintf(fs, "%s%d", i ? "," : "", (*g_fileId)[s.orig[pool[i]]]);
+    fprintf(fs, "],\"rotas\":[");
+    bool r1 = true;
+    for (int c = 1; c <= n; c++) {
+      if (s.D[c].rt < 0 || s.isCust((int)s.D[c].pv)) continue;
+      fprintf(fs, "%s[%d", r1 ? "" : ",", (*g_fileId)[s.orig[c]]), r1 = false;
+      for (int v = (int)s.D[c].nx; s.isCust(v); v = (int)s.D[v].nx) fprintf(fs, ",%d", (*g_fileId)[s.orig[v]]);
+      fprintf(fs, "]");
+    }
+    fprintf(fs, "]}\n"), fflush(fs);
+  }
+  template <class S>
   void step(const S& s, const vector<int>& pool, bool accept, bool byPrice) {
+    if (fs && accept && !child && !pool.empty() && pool.size() <= 3) dump(s, pool);
     it++, steps++, acc += accept, price += byPrice, accPrice += accept && byPrice;
     for (int o = 0; o < TO_N; o++) opAcc[o] += accept ? stepOk[o] : 0, stepOk[o] = 0;
     const int k = (int)pool.size();
