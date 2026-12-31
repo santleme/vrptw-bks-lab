@@ -46,7 +46,7 @@ for name in names:
         if (new[1], new[2]) < (old[1], old[2]):
             steps.append(dict(inst=name, n=I["n"], frota=new[1] - old[1], ganho=old[2] - new[2], rotas_total=old[1],
                               blocos=blocks(I, old[0], new[0])))
-json.dump(steps, open(R / "research/steps.json", "w"))
+json.dump(steps, open(sys.argv[2] if len(sys.argv) > 2 else R / "research/steps.json", "w"))
 import statistics as st
 def show(title, S):
     if not S: return

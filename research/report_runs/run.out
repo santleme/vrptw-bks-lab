@@ -1,0 +1,5 @@
+{"instance": "XLTW-Test-n1048", "seed": 1, "limit_s": 1884.6, "real_s": 1881.6, "ok": true, "routes": 7, "distance": 57910, "why": "ok", "returncode": 0, "virtual_real": ["779.94", "1881.60"]}
+{"instance": "XLTW-Test-n1094", "seed": 1, "limit_s": 1967.4, "real_s": 1964.4, "ok": true, "routes": 92, "distance": 77782, "why": "ok", "returncode": 0, "virtual_real": ["794.17", "1964.40"]}
+{"instance": "XLTW-Test-n1141", "seed": 1, "limit_s": 2052.0, "real_s": 2049.0, "ok": true, "routes": 44, "distance": 56259, "why": "ok", "returncode": 0, "virtual_real": ["937.77", "2049.00"]}
+{"instance": "XLTW-Test-n1188", "seed": 1, "limit_s": 2136.6, "real_s": 2133.6, "ok": true, "routes": 33, "distance": 78808, "why": "ok", "returncode": 0, "virtual_real": ["1001.55", "2133.60"]}
+{"instance": "XLTW-Test-n1234", "seed": 1, "limit_s": 2219.4, "real_s": 2216.4, "ok": true, "routes": 34, "distance": 82180, "why": "ok", "returncode": 0, "virtual_real": ["998.80", "2216.40"]}

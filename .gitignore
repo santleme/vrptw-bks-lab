@@ -18,5 +18,6 @@ arms/*/ipc/
 *.sock
 *.gcda
 *.log
+.omc/
 .env
 /solver

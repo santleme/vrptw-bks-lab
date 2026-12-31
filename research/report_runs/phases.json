@@ -1,0 +1,72 @@
+[
+ {
+  "instance": "XLTW-Test-n1048",
+  "seed": 1,
+  "limit_s": 1884.6,
+  "construction": [
+   28,
+   68807
+  ],
+  "phase1": [
+   7,
+   58567
+  ],
+  "matches_sol": true
+ },
+ {
+  "instance": "XLTW-Test-n1094",
+  "seed": 1,
+  "limit_s": 1967.4,
+  "construction": [
+   110,
+   90654
+  ],
+  "phase1": [
+   92,
+   96709
+  ],
+  "matches_sol": true
+ },
+ {
+  "instance": "XLTW-Test-n1141",
+  "seed": 1,
+  "limit_s": 2052.0,
+  "construction": [
+   77,
+   76914
+  ],
+  "phase1": [
+   44,
+   57084
+  ],
+  "matches_sol": true
+ },
+ {
+  "instance": "XLTW-Test-n1188",
+  "seed": 1,
+  "limit_s": 2136.6,
+  "construction": [
+   64,
+   93209
+  ],
+  "phase1": [
+   33,
+   83114
+  ],
+  "matches_sol": true
+ },
+ {
+  "instance": "XLTW-Test-n1234",
+  "seed": 1,
+  "limit_s": 2219.4,
+  "construction": [
+   66,
+   122894
+  ],
+  "phase1": [
+   34,
+   83421
+  ],
+  "matches_sol": true
+ }
+]

@@ -1,0 +1,22 @@
+{
+ "nota": "Instância do holdout (sealed/sealed.json), executada uma vez com a mesma configuração. Fora da Tabela 2 e da Figura 4; não rodar de novo.",
+ "cpu": "Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz",
+ "solver_source_sha256": "31fa520cbb0a35b51b2db1338d10dcf707b23099a47b319cd119e66fe68b002a",
+ "rows": [
+  {
+   "instance": "XLTW-Test-n1281",
+   "seed": 1,
+   "limit_s": 2304.0,
+   "real_s": 2301.0,
+   "ok": true,
+   "routes": 154,
+   "distance": 137283,
+   "why": "ok",
+   "returncode": 0,
+   "virtual_real": [
+    "1055.80",
+    "2301.00"
+   ]
+  }
+ ]
+}
