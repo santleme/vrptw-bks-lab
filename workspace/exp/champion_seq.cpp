@@ -4437,6 +4437,7 @@ struct Solver {
         absent.insert(absent.end(), cb + b2, cb + sz);
       } else {
         still.clear();
+        outBuf.clear();
         for (int i = 0, v = stNode; i < len && isCust(v); i++, v = (int)D[v].nx)
           still.push_back(v);
         int extra = 0;
